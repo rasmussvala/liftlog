@@ -13,7 +13,7 @@ export function HomeSortControl({ value, onChange }: { value: HomeSortOrder; onC
   return (
     <Drawer.Root swipeDirection="down">
       <Drawer.Trigger aria-label="Sort exercises" className="grid size-11 place-items-center rounded-full text-tint transition-opacity duration-150 ease-out active:opacity-50 active:duration-0">
-        <ArrowDownUp size={23} strokeWidth={1.75} aria-hidden />
+        <ArrowDownUp size={24} strokeWidth={1.75} aria-hidden />
       </Drawer.Trigger>
 
       <Drawer.Portal>
@@ -40,7 +40,7 @@ export function HomeSortControl({ value, onChange }: { value: HomeSortOrder; onC
                           className="peer sr-only"
                         />
                         <span className="grid size-6 shrink-0 place-items-center text-label-secondary">
-                          <Icon size={22} strokeWidth={1.75} aria-hidden />
+                          <Icon size={24} strokeWidth={1.75} aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1 text-body">{option.label}</span>
                         <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-full border border-label-secondary text-transparent peer-checked:border-tint peer-checked:bg-tint peer-checked:text-on-tint peer-focus-visible:ring-2 peer-focus-visible:ring-tint">
