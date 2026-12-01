@@ -12,6 +12,7 @@ import { openScreen } from '../router'
 import { SwipeRow } from '../SwipeRow'
 import { useReorder } from '../useReorder'
 import { ExercisePage } from './ExercisePage'
+import { HomeSortControl, type HomeSortOrder } from './HomeSortControl'
 
 // The user's exercises, each with its latest entry, current estimated 1RM and change.
 export function HomeScreen({ store }: { store: LogbookStore }) {
@@ -21,6 +22,7 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
   const [editing, setEditing] = useState<HomeItem>()
   const [retiring, setRetiring] = useState<HomeItem>()
   const [collapsingId, setCollapsingId] = useState<number>()
+  const [sortOrder, setSortOrder] = useState<HomeSortOrder>('manual')
   // The exercise just added: its row scrolls into view and lights up briefly.
   const [flash, setFlash] = useState<number>()
   const reorder = useReorder(
@@ -37,10 +39,18 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
     : retiring
       ? [retiring]
       : items
-  const orderedItems = visibleItems?.slice().sort((left, right) => {
+  const customOrderedItems = visibleItems?.slice().sort((left, right) => {
     const leftIndex = reorder.order.indexOf(left.exercise.id)
     const rightIndex = reorder.order.indexOf(right.exercise.id)
     return (leftIndex < 0 ? Number.MAX_SAFE_INTEGER : leftIndex) - (rightIndex < 0 ? Number.MAX_SAFE_INTEGER : rightIndex)
+  })
+  const orderedItems = customOrderedItems?.slice().sort((left, right) => {
+    if (sortOrder === 'manual') return 0
+    // Exercises without a workout stay at the end in either direction.
+    if (!left.current) return right.current ? 1 : 0
+    if (!right.current) return -1
+    const compared = left.current.latest.day.localeCompare(right.current.latest.day)
+    return sortOrder === 'workout-asc' ? compared : -compared
   })
 
   const deletePrompt = (item: HomeItem) => {
@@ -78,13 +88,16 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
     <main className="pt-12 pb-32">
       <div className="flex items-center justify-between pr-3 pl-5">
         <h1 className="text-large-title">Lifts</h1>
-        <button
-          aria-label="Settings"
-          onClick={() => openScreen({ name: 'settings' })}
-          className="grid size-11 place-items-center rounded-full text-tint transition-opacity duration-150 ease-out active:opacity-50 active:duration-0"
-        >
-          <Settings size={26} strokeWidth={1.75} aria-hidden />
-        </button>
+        <div className="flex items-center gap-1">
+          <HomeSortControl value={sortOrder} onChange={setSortOrder} />
+          <button
+            aria-label="Settings"
+            onClick={() => openScreen({ name: 'settings' })}
+            className="grid size-11 place-items-center rounded-full text-tint transition-opacity duration-150 ease-out active:opacity-50 active:duration-0"
+          >
+            <Settings size={26} strokeWidth={1.75} aria-hidden />
+          </button>
+        </div>
       </div>
       <p className="mt-1 px-5 text-subhead text-label-secondary">Estimated 1RM</p>
 
@@ -103,6 +116,7 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
               lit={item.exercise.id === flash}
               collapsing={item.exercise.id === collapsingId}
               reorder={reorder}
+              reorderEnabled={sortOrder === 'manual'}
               onTap={() => openScreen({ name: 'exercise', id: item.exercise.id })}
               onEdit={() => setEditing(item)}
               onDelete={() => deleteFromRow(item)}
@@ -148,6 +162,7 @@ function ExerciseRow({
   today,
   lit,
   collapsing,
+  reorderEnabled,
   onTap,
   onEdit,
   onDelete,
@@ -158,6 +173,7 @@ function ExerciseRow({
   today: Day
   lit: boolean
   collapsing: boolean
+  reorderEnabled: boolean
   onTap: () => void
   onEdit: () => void
   onDelete: () => boolean
@@ -179,11 +195,11 @@ function ExerciseRow({
       reorderId={exercise.id}
       isReordering={reorder.draggingId === exercise.id}
       registerReorderRow={reorder.registerRow}
-      onReorderPointerDown={reorder.pointerDown}
-      onReorderPointerMove={reorder.pointerMove}
-      onReorderPointerUp={reorder.pointerUp}
+      onReorderPointerDown={reorderEnabled ? reorder.pointerDown : () => {}}
+      onReorderPointerMove={reorderEnabled ? reorder.pointerMove : () => false}
+      onReorderPointerUp={reorderEnabled ? reorder.pointerUp : () => false}
       onReorderCancel={reorder.cancelPointer}
-      onReorderContextMenu={reorder.onContextMenu}
+      onReorderContextMenu={reorderEnabled ? reorder.onContextMenu : () => {}}
     >
       <div className="flex w-full items-center gap-4">
         <div className="min-w-0 flex-1">
