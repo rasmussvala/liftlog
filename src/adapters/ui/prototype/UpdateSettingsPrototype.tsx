@@ -1,14 +1,9 @@
-import { ArrowDownToLine, Check } from 'lucide-react'
-
 type UpdateStatus = 'current' | 'available'
 
 export function UpdateSettingsPrototypeRow({ status, onChange }: { status: UpdateStatus; onChange: (status: UpdateStatus) => void }) {
   if (status === 'available') {
     return (
       <div className="flex min-h-14 items-center gap-3 px-5 py-2">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-raised text-label-secondary">
-          <ArrowDownToLine size={20} strokeWidth={1.9} aria-hidden />
-        </span>
         <p className="min-w-0 flex-1 text-body">Update available</p>
         <button
           onClick={() => onChange('current')}
@@ -22,9 +17,6 @@ export function UpdateSettingsPrototypeRow({ status, onChange }: { status: Updat
 
   return (
     <div className="flex min-h-14 items-center gap-3 px-5 py-2">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-raised text-label-secondary">
-        <Check size={20} strokeWidth={2.25} aria-hidden />
-      </span>
       <p className="min-w-0 flex-1 text-body">You’re up to date</p>
     </div>
   )
