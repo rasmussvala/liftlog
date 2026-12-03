@@ -11,6 +11,7 @@ import { agoLabel, countLabel, dateLabel, localToday } from '../format'
 import { lastBackupAt, rememberBackup } from '../lastBackup'
 import { PushedScreen } from '../PushedScreen'
 import type { PwaUpdateAvailability } from '../../pwa/pwaUpdate'
+import { UpdateSettingsPrototypeControls, UpdateSettingsPrototypeRow } from '../prototype/UpdateSettingsPrototype'
 
 // Grouped lists, like the phone's own Settings: a Backup card, then About.
 export function SettingsScreen({
@@ -28,17 +29,34 @@ export function SettingsScreen({
   updateAvailability: PwaUpdateAvailability
   onReloadUpdate: () => void
 }) {
+  const isUpdatePrototype = import.meta.env.DEV && new URLSearchParams(window.location.search).get('prototype') === 'settings-update'
+  const [prototypeStatus, setPrototypeStatus] = useState<'current' | 'available'>(() =>
+    new URLSearchParams(window.location.search).get('updateStatus') === 'available' ? 'available' : 'current',
+  )
+
+  function changePrototypeStatus(status: 'current' | 'available') {
+    const url = new URL(window.location.href)
+    url.searchParams.set('prototype', 'settings-update')
+    url.searchParams.delete('settingsVariant')
+    url.searchParams.set('updateStatus', status)
+    window.history.replaceState(window.history.state, '', url)
+    setPrototypeStatus(status)
+  }
+
   return (
     <PushedScreen title="Settings" slideIn={slideIn}>
       <WeightStepSection step={weightStepKg} onChange={onWeightStepChange} />
       <BackupSection store={store} />
       <Group title="About">
-        <UpdateRow availability={updateAvailability} onReload={onReloadUpdate} />
+        {isUpdatePrototype
+          ? <UpdateSettingsPrototypeRow status={prototypeStatus} onChange={changePrototypeStatus} />
+          : <UpdateRow availability={updateAvailability} onReload={onReloadUpdate} />}
         <div className="ml-5 border-t border-separator" />
         <ValueRow name="Version" value={__APP_VERSION__} />
         <div className="ml-5 border-t border-separator" />
         <ValueRow name="Build" value={__APP_COMMIT__} />
       </Group>
+      {isUpdatePrototype && <UpdateSettingsPrototypeControls status={prototypeStatus} onChange={changePrototypeStatus} />}
     </PushedScreen>
   )
 }
