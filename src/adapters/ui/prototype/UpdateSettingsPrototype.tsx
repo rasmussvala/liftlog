@@ -3,7 +3,7 @@ type UpdateStatus = 'current' | 'available'
 export function UpdateSettingsPrototypeRow({ status, onChange }: { status: UpdateStatus; onChange: (status: UpdateStatus) => void }) {
   if (status === 'available') {
     return (
-      <div className="flex min-h-14 items-center gap-3 px-5 py-2">
+      <div className="flex min-h-12 items-center gap-3 px-5">
         <p className="min-w-0 flex-1 text-body">Update available</p>
         <button
           onClick={() => onChange('current')}
@@ -16,7 +16,7 @@ export function UpdateSettingsPrototypeRow({ status, onChange }: { status: Updat
   }
 
   return (
-    <div className="flex min-h-14 items-center gap-3 px-5 py-2">
+    <div className="flex min-h-12 items-center gap-3 px-5">
       <p className="min-w-0 flex-1 text-body">You’re up to date</p>
     </div>
   )
