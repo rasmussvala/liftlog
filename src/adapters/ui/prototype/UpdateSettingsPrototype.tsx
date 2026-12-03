@@ -7,7 +7,7 @@ export function UpdateSettingsPrototypeRow({ status, onChange }: { status: Updat
         <p className="min-w-0 flex-1 text-body">Update available</p>
         <button
           onClick={() => onChange('current')}
-          className="min-h-11 shrink-0 rounded-control px-3 text-headline text-tint transition-opacity active:opacity-60"
+          className="min-h-11 min-w-11 shrink-0 rounded-control text-right text-headline text-tint transition-opacity active:opacity-60"
         >
           Reload
         </button>
