@@ -54,7 +54,8 @@ export function CoverPage({
       role="dialog"
       aria-modal
       onTransitionEnd={onTransitionEnd}
-      className={`fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-bg pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] ${motion}`}
+      style={{ top: 'var(--pwa-update-banner-height, env(safe-area-inset-top))' }}
+      className={`fixed right-0 bottom-0 left-0 z-30 overflow-y-auto overscroll-contain bg-bg pt-0 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] ${motion}`}
     >
       <div className="sticky top-0 z-10 bg-bg px-5 pt-2">{header}</div>
       <div className="px-5 pb-12">{children}</div>

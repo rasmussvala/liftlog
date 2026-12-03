@@ -10,6 +10,7 @@ import { shareOrDownload } from '../backupFile'
 import { agoLabel, countLabel, dateLabel, localToday } from '../format'
 import { lastBackupAt, rememberBackup } from '../lastBackup'
 import { PushedScreen } from '../PushedScreen'
+import type { PwaUpdateAvailability } from '../../pwa/pwaUpdate'
 
 // Grouped lists, like the phone's own Settings: a Backup card, then About.
 export function SettingsScreen({
@@ -17,22 +18,53 @@ export function SettingsScreen({
   slideIn,
   weightStepKg,
   onWeightStepChange,
+  updateAvailability,
+  onReloadUpdate,
 }: {
   store: LogbookStore
   slideIn: boolean
   weightStepKg: WeightStepKg
   onWeightStepChange: (step: WeightStepKg) => void
+  updateAvailability: PwaUpdateAvailability
+  onReloadUpdate: () => void
 }) {
   return (
     <PushedScreen title="Settings" slideIn={slideIn}>
       <WeightStepSection step={weightStepKg} onChange={onWeightStepChange} />
       <BackupSection store={store} />
       <Group title="About">
+        <UpdateRow availability={updateAvailability} onReload={onReloadUpdate} />
+        <div className="ml-5 border-t border-separator" />
         <ValueRow name="Version" value={__APP_VERSION__} />
         <div className="ml-5 border-t border-separator" />
         <ValueRow name="Build" value={__APP_COMMIT__} />
       </Group>
     </PushedScreen>
+  )
+}
+
+function UpdateRow({ availability, onReload }: { availability: PwaUpdateAvailability; onReload: () => void }) {
+  if (availability === 'available') {
+    return (
+      <button onClick={onReload} className="flex min-h-14 w-full items-center justify-between gap-3 px-5 text-left text-body text-tint active:bg-surface-raised">
+        <span>Update available</span>
+        <span>Reload</span>
+      </button>
+    )
+  }
+
+  const label = availability === 'current'
+    ? "You're up to date"
+    : availability === 'unavailable'
+      ? "Couldn't check for updates"
+      : 'Checking for updates…'
+  const detail = availability === 'current' ? 'Checked when LiftLog opened.' : undefined
+
+  return (
+    <div className="flex min-h-14 items-center justify-between gap-3 px-5 text-body">
+      <span>{label}</span>
+      {detail && <span className="text-right text-subhead text-label-secondary">{detail}</span>}
+    </div>
   )
 }
 
