@@ -46,10 +46,15 @@ export function SettingsScreen({
 function UpdateRow({ availability, onReload }: { availability: PwaUpdateAvailability; onReload: () => void }) {
   if (availability === 'available') {
     return (
-      <button onClick={onReload} className="flex min-h-14 w-full items-center justify-between gap-3 px-5 text-left text-body text-tint active:bg-surface-raised">
-        <span>Update available</span>
-        <span>Reload</span>
-      </button>
+      <div className="flex min-h-12 items-center gap-3 px-5">
+        <p className="min-w-0 flex-1 text-body">Update available</p>
+        <button
+          onClick={onReload}
+          className="min-h-11 min-w-11 shrink-0 rounded-control text-right text-headline text-tint transition-opacity active:opacity-60"
+        >
+          Reload
+        </button>
+      </div>
     )
   }
 
@@ -58,12 +63,9 @@ function UpdateRow({ availability, onReload }: { availability: PwaUpdateAvailabi
     : availability === 'unavailable'
       ? "Couldn't check for updates"
       : 'Checking for updates…'
-  const detail = availability === 'current' ? 'Checked when LiftLog opened.' : undefined
-
   return (
-    <div className="flex min-h-14 items-center justify-between gap-3 px-5 text-body">
-      <span>{label}</span>
-      {detail && <span className="text-right text-subhead text-label-secondary">{detail}</span>}
+    <div className="flex min-h-12 items-center gap-3 px-5">
+      <p className="min-w-0 flex-1 text-body">{label}</p>
     </div>
   )
 }
