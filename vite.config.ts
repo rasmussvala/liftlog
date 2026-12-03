@@ -22,6 +22,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
     __APP_COMMIT__: JSON.stringify(commit),
+    __PWA_ENABLED__: JSON.stringify(!preview),
     // Names the IndexedDB database and prefixes localStorage keys.
     __DATA_NAMESPACE__: JSON.stringify(preview ? 'liftlog-preview' : 'liftlog'),
   },
@@ -30,7 +31,7 @@ export default defineConfig({
     tailwindcss(),
     // https://vite-pwa-org.netlify.app/guide/
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       disable: preview,
       // PR previews live under /liftlog/pr-preview/: the real app's service worker must not answer for them.
       workbox: { navigateFallbackDenylist: [/\/pr-preview\//] },
