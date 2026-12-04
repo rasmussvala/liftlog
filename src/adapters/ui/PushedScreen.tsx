@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { goHome } from './router'
+import { isReviewDataMode } from './reviewDataMode'
 
 // A screen on top of Home: "‹ Lifts" back button, a large title, then the content.
 // Covers Home and scrolls on its own, so Home keeps its scroll position underneath.
@@ -15,7 +16,7 @@ export function PushedScreen({
   children: ReactNode
   footer?: ReactNode
 }) {
-  const reviewData = import.meta.env.DEV && new URLSearchParams(window.location.search).has('data')
+  const reviewData = isReviewDataMode()
   return (
     <div
       style={{ top: 'var(--pwa-update-banner-height, env(safe-area-inset-top))' }}

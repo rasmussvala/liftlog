@@ -1,8 +1,9 @@
 import { Plus } from 'lucide-react'
+import { isReviewDataMode } from './reviewDataMode'
 
 // The round + action floats over Home or sits in the exercise screen's reserved footer.
 export function FloatingPlus({ label, onClick, docked = false }: { label: string; onClick: () => void; docked?: boolean }) {
-  const reviewData = import.meta.env.DEV && new URLSearchParams(window.location.search).has('data')
+  const reviewData = isReviewDataMode()
   return (
     <button
       aria-label={label}
