@@ -76,6 +76,7 @@
   :root {
     color-scheme: light dark;
     -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
     /* No grey flash on tap: buttons show their own active: state instead. */
     -webkit-tap-highlight-color: transparent;
   }

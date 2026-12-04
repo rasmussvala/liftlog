@@ -8,6 +8,7 @@ import { PwaUpdateBanner } from './adapters/ui/PwaUpdateBanner'
 import { useRoute } from './adapters/ui/router'
 import { rememberedWeightStep, rememberWeightStep } from './adapters/ui/weightStepPreference'
 import type { WeightStepKg } from './domain/weightStep'
+import { DevDataSwitcher } from './adapters/ui/DevDataSwitcher'
 
 function App({ store, pwaUpdateStore }: { store: LogbookStore; pwaUpdateStore: ReturnTypeOfPwaUpdateStore }) {
   const route = useRoute()
@@ -54,6 +55,7 @@ function App({ store, pwaUpdateStore }: { store: LogbookStore; pwaUpdateStore: R
           onReloadUpdate={() => void pwaUpdateStore.reload()}
         />
       )}
+      {import.meta.env.DEV && <DevDataSwitcher />}
     </>
   )
 }

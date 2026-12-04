@@ -57,7 +57,11 @@ export function ExerciseScreen({
 
   return (
     <>
-      <PushedScreen title={found?.exercise.name ?? ''} slideIn={slideIn}>
+      <PushedScreen
+        title={found?.exercise.name ?? ''}
+        slideIn={slideIn}
+        footer={found && <FloatingPlus label="Log entry" docked onClick={() => setEntryPage({ day: today, dayLocked: false })} />}
+      >
         {found && (
           <>
             <ProgressChart entries={entries} today={today} />
@@ -69,8 +73,7 @@ export function ExerciseScreen({
                 <SegmentedControl segments={TABS} selected={tab} onSelect={setTab} className="mx-5 mt-8" />
                 {tab === 'history' ? (
                   // One grid for every row, so the columns line up: weight, × reps, spacer, estimated 1RM, day.
-                  // Room at the end so the floating + never covers the last row.
-                  <ul role="tabpanel" className="mt-6 mb-20 grid grid-cols-[auto_auto_1fr_auto_auto] tabular-nums">
+                  <ul role="tabpanel" className="mt-6 grid grid-cols-[auto_auto_1fr_auto_auto] tabular-nums">
                     {found.entries.map((item) => (
                       <HistoryRow
                         key={item.entry.id}
@@ -86,8 +89,6 @@ export function ExerciseScreen({
                 )}
               </>
             )}
-            {/* Log entry always starts on today, whether or not today has an entry. */}
-            <FloatingPlus label="Log entry" onClick={() => setEntryPage({ day: today, dayLocked: false })} />
           </>
         )}
       </PushedScreen>
@@ -156,7 +157,7 @@ function TargetsList({ entries, weightStepKg }: { entries: readonly Entry[]; wei
       <p className="mt-4 px-5 text-subhead text-label-secondary">
         Your latest estimated 1RM is {formatEstimate(table.beat)} kg. Each target beats it.
       </p>
-      <table className="mt-2 mb-20 w-full table-fixed border-collapse tabular-nums">
+      <table className="mt-2 w-full table-fixed border-collapse tabular-nums">
         <colgroup>
           <col className="w-[15%]" />
           <col className="w-[31%]" />
