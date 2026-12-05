@@ -85,7 +85,7 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
   }, [flash])
 
   return (
-    <main className="pt-12 pb-32">
+    <main className="mx-auto w-full max-w-[800px] pt-12 pb-32">
       <div className="flex items-center justify-between pr-3 pl-5">
         <h1 className="text-large-title">Lifts</h1>
         <div className="flex items-center gap-1">

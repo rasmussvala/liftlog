@@ -106,7 +106,7 @@ export function EntryPage({ store, exerciseId, entries, startDay, dayLocked, tod
 function EntryFields({ form }: { form: EntryDraft }) {
   return (
     <>
-      <div className="mt-5 grid gap-3">
+      <div className="mt-5 grid min-w-0 grid-cols-1 gap-3">
         <NumberField
           name="Weight"
           unit="kg"
@@ -170,12 +170,12 @@ interface NumberFieldProps {
 function NumberField({ name, unit, inputMode, value, placeholder, flagged, onChange, onBlur, onStep, canLess, canMore }: NumberFieldProps) {
   const stepper = `flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-raised text-tint disabled:opacity-30 ${press}`
   return (
-    <div className={`flex items-center gap-2 rounded-card bg-surface p-3 ${flagged ? 'ring-2 ring-label-secondary' : ''}`}>
+    <div className={`flex min-w-0 items-center gap-2 rounded-card bg-surface p-3 ${flagged ? 'ring-2 ring-label-secondary' : ''}`}>
       <button onClick={() => onStep(-1)} disabled={!canLess} aria-label={`Less ${name.toLowerCase()}`} className={stepper}>
         <Minus size={24} strokeWidth={2.25} aria-hidden />
       </button>
-      {/* The number sits right of centre and the unit left of it, so they read as one value. */}
-      <label className="flex min-w-0 flex-1 items-baseline gap-1.5 text-large-title">
+      {/* Keep the number and unit centered together; long values scroll inside the input. */}
+      <label className="flex min-w-0 flex-1 items-baseline justify-center gap-1.5 text-large-title">
         <input
           aria-label={name}
           inputMode={inputMode}
@@ -186,10 +186,14 @@ function NumberField({ name, unit, inputMode, value, placeholder, flagged, onCha
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
           // Inline, because the base CSS forces inputs to 16px (the iOS zoom guard) over any class.
-          style={{ fontSize: 'inherit', lineHeight: 'inherit' }}
-          className="w-0 flex-1 bg-transparent text-right tabular-nums outline-none placeholder:text-label-secondary/40"
+          style={{
+            fontSize: 'inherit',
+            lineHeight: 'inherit',
+            width: `${Math.max(value.length, placeholder?.length ?? 0, 1)}ch`,
+          }}
+          className="min-w-0 shrink bg-transparent text-right tabular-nums outline-none placeholder:text-label-secondary/40"
         />
-        <span className="flex-1 text-label-secondary">{unit}</span>
+        <span className="shrink-0 text-label-secondary">{unit}</span>
       </label>
       <button onClick={() => onStep(1)} disabled={!canMore} aria-label={`More ${name.toLowerCase()}`} className={stepper}>
         <Plus size={24} strokeWidth={2.25} aria-hidden />
