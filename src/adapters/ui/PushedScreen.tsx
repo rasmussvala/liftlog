@@ -10,7 +10,7 @@ export function PushedScreen({ title, slideIn, children }: { title: string; slid
       style={{ top: 'var(--pwa-update-banner-height, env(safe-area-inset-top))' }}
       className={`fixed right-0 bottom-0 left-0 z-20 overflow-y-auto overscroll-contain bg-bg pt-0 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] ${slideIn ? 'motion-safe:animate-screen-in motion-reduce:animate-fade-in' : ''}`}
     >
-      <main className="pt-2 pb-12">
+      <main className="mx-auto w-full max-w-[800px] pt-2 pb-12">
         <button
           onClick={goHome}
           className="flex min-h-11 items-center pr-4 pl-2 text-body text-tint transition-opacity duration-150 ease-out active:opacity-50 active:duration-0"
