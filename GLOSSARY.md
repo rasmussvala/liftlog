@@ -26,9 +26,9 @@ _Avoid_: Goal, suggestion
 **Weight step**:
 The amount added or subtracted by the entry page's weight buttons and used to round Targets. It is chosen per device and defaults to 2.5 kg.
 
-**Range**:
+**Time span**:
 The span of time the progress chart shows: M, 6M, Y or All. Each is a rolling window ending today, so 6M is always the last 6 months. All fits every entry.
-_Avoid_: Period, zoom, filter
+_Avoid_: Range, period, zoom, filter
 
 **Backup**:
 A file holding all exercises and entries, which the user exports and can import to restore their data.

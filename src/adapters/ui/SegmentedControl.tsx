@@ -10,7 +10,7 @@ export function SegmentedControl<Id extends string>({
   segments: readonly { id: Id; label: string }[]
   selected: Id
   onSelect: (id: Id) => void
-  // What the tabs choose, for VoiceOver ("Range").
+  // What the tabs choose, for VoiceOver ("Time span").
   label?: string
   className?: string
 }) {
