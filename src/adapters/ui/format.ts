@@ -18,6 +18,12 @@ export function monthYearLabel(day: Day): string {
   return `${LONG_MONTHS[month - 1]} ${year}`
 }
 
+// A day's short month and year: "Jun 2027".
+export function shortMonthYearLabel(day: Day): string {
+  const [year, month] = day.split('-').map(Number)
+  return `${MONTHS[month - 1]} ${year}`
+}
+
 // "Today", else "17 Sep", plus the year when it isn't this year: "17 Sep 2025".
 export function dayLabel(day: Day, today: Day): string {
   if (day === today) return 'Today'

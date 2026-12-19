@@ -1,13 +1,15 @@
 import { Pencil } from 'lucide-react'
 import type { ExerciseGoal } from '../../../application/goals'
-import { formatWeight } from '../format'
+import type { Day } from '../../../domain/entry'
+import { formatEstimate, formatWeight, shortMonthYearLabel } from '../format'
+import { GoalChart } from '../GoalChart'
 import { GoalProgress } from '../GoalProgress'
 import { Kg } from '../Kg'
 import { press } from '../press'
 
-// The exercise screen's Goals tab, for an exercise with entries: its Goal and the progress meter, or a card to set one.
-// Goal settings open over the screen (onEdit), so they're drawn by the exercise screen.
-export function GoalsTab({ goal, onEdit }: { goal: ExerciseGoal | 'no-goal'; onEdit: () => void }) {
+// The exercise screen's Goals tab, for an exercise with entries: its Goal, the progress meter and the chart, or a
+// card to set one. Goal settings open over the screen (onEdit), so they're drawn by the exercise screen.
+export function GoalsTab({ goal, today, onEdit }: { goal: ExerciseGoal | 'no-goal'; today: Day; onEdit: () => void }) {
   if (goal === 'no-goal' || !goal.view) {
     return (
       <div className="mx-5 mt-6 rounded-card border border-separator bg-surface p-5">
@@ -21,8 +23,9 @@ export function GoalsTab({ goal, onEdit }: { goal: ExerciseGoal | 'no-goal'; onE
       </div>
     )
   }
+  const { view } = goal
   return (
-    <section aria-label="Your strength goal" className="px-5 pt-5">
+    <section aria-label="Your strength goal" className="px-5 pt-5 pb-8">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <p className="text-subhead text-label-secondary">Your strength goal</p>
@@ -30,6 +33,7 @@ export function GoalsTab({ goal, onEdit }: { goal: ExerciseGoal | 'no-goal'; onE
             {formatWeight(goal.goal.goalKg)}
             <Kg />
           </h2>
+          {view.datePassed && <p className="mt-1 text-subhead text-label-secondary">Goal date passed</p>}
         </div>
         <button
           aria-label="Edit goal"
@@ -39,7 +43,44 @@ export function GoalsTab({ goal, onEdit }: { goal: ExerciseGoal | 'no-goal'; onE
           <Pencil size={24} strokeWidth={1.75} aria-hidden />
         </button>
       </div>
-      <GoalProgress view={goal.view} />
+      <GoalProgress view={view} />
+      <div className="overflow-hidden rounded-card border border-separator bg-surface">
+        <div className="flex items-end justify-between gap-4 px-5 pt-5 pb-4">
+          <div>
+            <p className="text-footnote text-label-secondary">Current 1RM</p>
+            <p className="mt-1 text-headline tabular-nums">
+              {formatEstimate(view.current)}
+              <Kg />
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-footnote text-label-secondary">Goal date</p>
+            <p className="mt-1 text-headline">{shortMonthYearLabel(goal.goal.goalDate)}</p>
+          </div>
+        </div>
+        <div className="px-2">
+          <GoalChart chart={view.chart} goalKg={goal.goal.goalKg} goalDate={goal.goal.goalDate} today={today} />
+        </div>
+        <ul
+          aria-hidden
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-separator px-4 py-3 text-footnote text-label-secondary"
+        >
+          <li className="flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-3.5 rounded-full bg-tint" />
+            Your progress
+          </li>
+          <li className="flex items-center gap-1.5">
+            <svg width="14" height="2" className="text-tint">
+              <line x1="0" x2="14" y1="1" y2="1" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" />
+            </svg>
+            Plan
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-3.5 bg-tint/25" />
+            Range
+          </li>
+        </ul>
+      </div>
     </section>
   )
 }
