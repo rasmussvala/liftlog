@@ -31,8 +31,8 @@ export interface LogbookStore {
   saveGoal(exerciseId: number, goal: Goal): Promise<void>
   // Removes an exercise's Goal. One with none does nothing.
   deleteGoal(exerciseId: number): Promise<void>
-  // Replaces every exercise and entry with these, in one transaction: if anything fails, the old data
-  // stays, and every Goal is removed. Exercises get new ids and positions in the order given, and their entries link to the new
+  // Replaces every exercise, entry and Goal with these, in one transaction: if anything fails, the old data
+  // stays. Exercises get new ids and positions in the order given, and their entries and Goals link to the new
   // ids. Starter exercises are never added. Takes the exercises as given: the caller checks them.
   replaceAll(exercises: BackupExercise[]): Promise<void>
 }
