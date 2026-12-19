@@ -1,5 +1,6 @@
 // Goals: an Estimated 1RM to reach on one exercise by a goal date (GLOSSARY.md).
 import { isCalendarDay, type Day, type Entry } from './entry'
+import { FORECAST_MAX_MONTHS, goalForecast, trendKgPerMonth, withDefaultRate, type Forecast } from './forecast'
 import { currentEstimate, estimate1RM } from './progress'
 
 export type TrainingLevel = 'beginner' | 'intermediate' | 'advanced'
@@ -25,7 +26,7 @@ const DEFAULT_GAIN = 0.15
 const DEFAULT_MONTHS = 6
 // The goal weight slider never starts below this.
 const MIN_GOAL_KG = 20
-// The goal date slider reaches at least this far.
+// The goal date slider reaches at least this far, in whole years past the Forecast: 10 years when it's out of reach.
 const MIN_SLIDER_MONTHS = 24
 
 export interface GoalView {
@@ -47,6 +48,7 @@ export interface GoalView {
     months: number
     maxMonths: number
   }
+  forecast: Forecast
 }
 
 export type GoalProblem =
@@ -83,30 +85,38 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   // A goal at or below the start has no way to go: it's all or nothing.
   const share = reached ? 1 : way <= 0 ? 0 : clamp((current - start.estimated1RM) / way, 0, 1)
   const months = Math.max(1, monthsBetween(today, goal.goalDate))
+  const weightBounds = goalWeightBounds(current)
+  const forecast = goalForecast(goal, entries, today, { current, months, ...weightBounds, stepKg: GOAL_STEP_KG })
+  // Depends on the goal weight and the rate, not the goal date, so it stays put as the date slider's thumb moves.
+  const maxMonths = wholeYears(Math.max(MIN_SLIDER_MONTHS, forecast.months ?? FORECAST_MAX_MONTHS, months))
   return {
     start,
     current,
     share,
     reached,
     kgToGo: Math.max(0, goal.goalKg - current),
-    sliders: { ...goalWeightBounds(current), months, maxMonths: Math.max(MIN_SLIDER_MONTHS, months) },
+    sliders: { ...weightBounds, months, maxMonths },
+    forecast,
   }
 }
 
+const wholeYears = (months: number) => Math.ceil(months / 12) * 12
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-// The default for a new Goal, starting today. Undefined with no entries: a Goal needs a start.
+// The default for a new Goal, starting today, on the default rate (the Trend if there is one). Undefined with no
+// entries: a Goal needs a start.
 export function newGoal(entries: readonly Entry[], today: Day): Goal | undefined {
   const current = currentEstimate(entries)?.estimated1RM
   if (current === undefined) return undefined
   const { minKg, maxKg } = goalWeightBounds(current)
-  return {
+  const goal: Goal = {
     goalKg: clamp(roundUp(current * (1 + DEFAULT_GAIN)), minKg, maxKg),
     goalDate: addMonths(today, DEFAULT_MONTHS),
     startDay: today,
     trainingLevel: 'intermediate',
     useTrend: false,
   }
+  return withDefaultRate(goal, trendKgPerMonth(entries, today))
 }
 
 // The goal weight slider: from current rounded down (at least 20 kg) to 100 kg above that, or twice current if higher.

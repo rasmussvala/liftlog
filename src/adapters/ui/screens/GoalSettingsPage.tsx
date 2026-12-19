@@ -1,12 +1,16 @@
-import { ChevronLeft } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, Info } from 'lucide-react'
 import { useState } from 'react'
 import { removeGoal, saveGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
+import { withDefaultRate } from '../../../domain/forecast'
 import { addMonths, GOAL_STEP_KG, goalView, newGoal, type Goal } from '../../../domain/goal'
 import { CoverPage } from '../CoverPage'
+import { ForecastInfoButton } from '../ForecastInfo'
 import { countLabel, formatWeight, monthYearLabel } from '../format'
+import { GoalSlider } from '../GoalSlider'
 import { press } from '../press'
+import { TrainingLevelPicker } from '../TrainingLevelPicker'
 
 interface GoalSettingsPageProps {
   store: LogbookStore
@@ -19,21 +23,39 @@ interface GoalSettingsPageProps {
   onClosed: () => void
 }
 
-// Set or edit a Goal on a CoverPage: the goal weight and goal date sliders, and Remove goal when editing.
-// Done saves; Back leaves, asking first only if something changed.
+// Set or edit a Goal on a CoverPage: the goal weight and goal date sliders with ▼ markers at the Forecast, the
+// Training level picker, a note when the goal differs from the Forecast, and Remove goal when editing. The Forecast
+// follows the draft live. Done saves; Back leaves, asking first only if something changed.
 export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onClosed }: GoalSettingsPageProps) {
   // What the page opened with. newGoal only gives undefined with no entries, which this page never has.
   const [initial] = useState(() => goal ?? newGoal(entries, today)!)
   const [goalKg, setGoalKg] = useState(initial.goalKg)
   // Kept as the stored date until the date slider moves, so an edit that leaves it alone doesn't shift it.
   const [goalDate, setGoalDate] = useState(initial.goalDate)
-  const draft = { ...initial, goalKg, goalDate }
+  const [trainingLevel, setTrainingLevel] = useState(initial.trainingLevel)
+  const [useTrend, setUseTrend] = useState(initial.useTrend)
+  const draft = { ...initial, goalKg, goalDate, trainingLevel, useTrend }
   const view = goalView(draft, entries, today)!
-  // The slider ends as the page opened, so they never move under the thumb.
-  const [bounds] = useState(() => view.sliders)
+  const { sliders, forecast } = view
+  // The goal weight slider's ends depend only on current, so they never move under the thumb. The date slider's end
+  // follows the goal weight and rate, not the date, so it stays put as its own thumb moves.
+  const [weight] = useState(() => sliders)
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
-  const changed = goalKg !== initial.goalKg || goalDate !== initial.goalDate
+  const changed =
+    goalKg !== initial.goalKg ||
+    goalDate !== initial.goalDate ||
+    trainingLevel !== initial.trainingLevel ||
+    useTrend !== initial.useTrend
+  const setMonths = (months: number) => setGoalDate(addMonths(today, months))
+  const reset = () => {
+    const rate = withDefaultRate({ trainingLevel, useTrend }, forecast.trend)
+    setTrainingLevel(rate.trainingLevel)
+    setUseTrend(rate.useTrend)
+  }
+  const forecastKg = forecast.goalKg !== goalKg ? forecast.goalKg : undefined
+  // Markers only where the Forecast differs. The date slider always reaches the forecast month.
+  const forecastMonths = forecast.months !== sliders.months ? forecast.months : undefined
 
   // On failure the page stays open, so nothing picked is lost.
   const run = async (action: () => Promise<unknown>, failure: string) => {
@@ -81,48 +103,68 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
   return (
     <CoverPage header={header} closing={closing} onGone={onClosed}>
       <section aria-labelledby="goal-settings-title" className="pb-8">
-        <label htmlFor="goal-weight" className="mt-6 flex items-center justify-between text-headline">
-          <span>My strength goal</span>
-          <span className="tabular-nums">{formatWeight(goalKg)} kg</span>
-        </label>
-        <div className="goal-range-wrap mt-3">
-          <input
-            id="goal-weight"
-            type="range"
-            min={bounds.minKg}
-            max={bounds.maxKg}
-            step={GOAL_STEP_KG}
-            value={goalKg}
-            onChange={(event) => setGoalKg(Number(event.target.value))}
-            className="goal-range w-full"
-          />
-        </div>
-        <div className="flex justify-between text-footnote text-label-secondary tabular-nums">
-          <span>{formatWeight(bounds.minKg)} kg</span>
-          <span>{formatWeight(bounds.maxKg)} kg</span>
-        </div>
+        <GoalSlider
+          id="goal-weight"
+          label="My strength goal"
+          valueLabel={`${formatWeight(goalKg)} kg`}
+          range={{
+            min: weight.minKg,
+            max: weight.maxKg,
+            step: GOAL_STEP_KG,
+            minLabel: `${formatWeight(weight.minKg)} kg`,
+            maxLabel: `${formatWeight(weight.maxKg)} kg`,
+          }}
+          value={goalKg}
+          onChange={setGoalKg}
+          marker={
+            forecastKg === undefined
+              ? undefined
+              : { value: forecastKg, label: `Set the goal to ${formatWeight(forecastKg)} kg, the forecast` }
+          }
+        />
+        <GoalSlider
+          id="goal-date"
+          label="I want to get there by"
+          valueLabel={monthYearLabel(goalDate)}
+          range={{
+            min: 1,
+            max: sliders.maxMonths,
+            step: 1,
+            minLabel: '1 month',
+            maxLabel: countLabel(sliders.maxMonths / 12, 'year'),
+          }}
+          value={sliders.months}
+          valueText={monthYearLabel(goalDate)}
+          onChange={setMonths}
+          marker={
+            forecastMonths === undefined
+              ? undefined
+              : {
+                  value: forecastMonths,
+                  label: `Set the goal date to ${monthYearLabel(addMonths(today, forecastMonths))}, the forecast`,
+                }
+          }
+        />
 
-        <label htmlFor="goal-date" className="mt-6 flex items-center justify-between text-headline">
-          <span>I want to get there by</span>
-          <span>{monthYearLabel(goalDate)}</span>
-        </label>
-        <div className="goal-range-wrap mt-3">
-          <input
-            id="goal-date"
-            type="range"
-            min={1}
-            max={bounds.maxMonths}
-            step={1}
-            value={view.sliders.months}
-            aria-valuetext={monthYearLabel(goalDate)}
-            onChange={(event) => setGoalDate(addMonths(today, Number(event.target.value)))}
-            className="goal-range w-full"
-          />
-        </div>
-        <div className="flex justify-between text-footnote text-label-secondary">
-          <span>1 month</span>
-          <span>{countLabel(Math.ceil(bounds.maxMonths / 12), 'year')}</span>
-        </div>
+        <TrainingLevelPicker
+          trainingLevel={trainingLevel}
+          forecast={forecast}
+          onLevel={setTrainingLevel}
+          onUseTrend={setUseTrend}
+          onReset={reset}
+        />
+
+        <ForecastInfoButton className={`mt-4 flex min-h-11 items-center gap-2 text-subhead text-tint ${press}`}>
+          <Info size={18} aria-hidden />
+          How the forecast works
+        </ForecastInfoButton>
+
+        {forecast.differs && (
+          <div role="status" className="mt-4 flex gap-3 rounded-control border border-separator bg-surface-raised p-4">
+            <AlertTriangle size={21} className="mt-0.5 shrink-0 text-label-secondary" aria-hidden />
+            <p className="text-subhead">Your goal differs from the forecast. Tap a ▼ to match it.</p>
+          </div>
+        )}
 
         {goal && (
           <button onClick={remove} className={`mt-8 min-h-14 w-full rounded-card bg-surface text-body text-destructive ${press}`}>
