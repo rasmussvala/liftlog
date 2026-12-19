@@ -28,7 +28,7 @@ src/
 | `entry.ts` | `Entry`, `Day` (`"2026-10-31"`, the user's local date), `validateEntry(weightText, repsText)`: the parsed values or a problem code per field |
 | `progress.ts` | `estimate1RM(weightKg, reps)`, `currentEstimate(entries) → { latest, estimated1RM, change }`, `progress(entries) → { day, estimated1RM }[]` (oldest first, for the chart), `targets(entries, weightStepKg) → { beat, targets: { reps, weightKg }[] }` (one Target per rep count, 1–12) |
 | `weightStep.ts` | Available `WeightStepKg` options, the 2.5 kg default, and `stepWeight(weightKg, direction, weightStepKg)` |
-| `progressChart.ts` | The progress chart's model. `Range` (`M` / `6M` / `Y` / `All`), `openingRange(entries, today)`, `chartModel(entries, today, range, offset)`: for a period (0 = the current one), the window as day numbers, its entries, Best, the change, the header's dates, the y-axis `scale` and `maxOffset`. Also `chartPoints`, `rangeLength`, `windowAt`, `dayNumber` / `dayFromNumber` |
+| `progressChart.ts` | The progress chart's model. `TimeSpan` (`M` / `6M` / `Y` / `All`), `openingTimeSpan(entries, today)`, `chartModel(entries, today, timeSpan, offset)`: for a period (0 = the current one), the window as day numbers, its entries, Best, the change, the header's dates, the y-axis `scale` and `maxOffset`. Also `chartPoints`, `timeSpanLength`, `windowAt`, `dayNumber` / `dayFromNumber` |
 | `backup.ts` | `BackupData` (the version-1 file, ADR 0002), `buildBackup(logbook, exportedAt)`, `serializeBackup(data)`, `backupFileName(day)`, `parseBackup(json)`: upgrades an older version, checks the whole file against the app's own rules, and gives the Backup with its counts and export date, or one problem code |
 
 ### application/
@@ -65,11 +65,11 @@ Use cases are plain functions that take the store as their first argument. Anyth
 | `ui/screens/ExercisePage.tsx` | New exercise / Edit exercise, on a `CoverPage`: the name, and Delete exercise when editing |
 | `ui/screens/useEntryDraft.ts` | The entry page's form state: typed text, placeholders, steppers, warnings |
 | `ui/screens/SettingsScreen.tsx` | Grouped lists: the device's Weight step preference, a Backup card (Export backup, with how long ago the last one was; Import backup, which checks the picked file, confirms and replaces everything) and About (Version, Build) |
-| `ui/ProgressChart.tsx` | The progress chart, after Apple Health's: a Range control, a fixed header, tap or hold-and-slide to read an entry, swipe sideways between periods. Shown for any number of entries |
+| `ui/ProgressChart.tsx` | The progress chart, after Apple Health's: a Time span control, a fixed header, tap or hold-and-slide to read an entry, swipe sideways between periods. Shown for any number of entries |
 | `ui/ChartPlot.tsx` | The chart's SVG drawing, with no chart library: gridlines, dated labels, the line and hollow dots |
 | `ui/chartAxis.ts` | The chart's geometry and its dated vertical gridlines (weeks, months, quarters or years) |
 | `ui/chartMotion.ts` | `useSpring` and the chart's one-finger gesture (tap, hold to scrub, pan, or let the page scroll) |
-| `ui/rangePreference.ts` | The last picked Range, remembered per device in browser storage (not in Backups) |
+| `ui/timeSpanPreference.ts` | The last picked Time span, remembered per device in browser storage (not in Backups) |
 | `ui/weightStepPreference.ts` | The Weight step remembered per device in browser storage (not in Backups) |
 | `ui/backupFile.ts` | `shareOrDownload(text, fileName)`: the share sheet where the browser can share files, else a download |
 | `ui/lastBackup.ts` | When the user last exported a Backup, per device in browser storage (not in Backups) |

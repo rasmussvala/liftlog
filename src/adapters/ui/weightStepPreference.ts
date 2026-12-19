@@ -4,7 +4,7 @@ import {
   type WeightStepKg,
 } from '../../domain/weightStep'
 
-// A device preference, like the chart range, so it stays out of Backups.
+// A device preference, like the chart Time span, so it stays out of Backups.
 const KEY = `${__DATA_NAMESPACE__}.weightStepKg`
 
 export function rememberedWeightStep(): WeightStepKg {
