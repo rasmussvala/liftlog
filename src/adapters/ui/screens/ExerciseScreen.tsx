@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { exerciseLog, type LogEntry } from '../../../application/entries'
+import { exerciseGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
 import { estimate1RM, targets } from '../../../domain/progress'
@@ -12,8 +13,10 @@ import { ProgressChart } from '../ProgressChart'
 import { PushedScreen } from '../PushedScreen'
 import { goHome } from '../router'
 import { EntryPage } from './EntryPage'
+import { GoalSettingsPage } from './GoalSettingsPage'
+import { GoalsTab } from './GoalsTab'
 
-// One exercise, in three tabs: Progress (the chart, then history newest first), Targets and Goals.
+// One exercise, in three tabs: Progress (the chart, then history newest first), Targets and Goals (its Goal, if any).
 // A bottom bar holds the tabs and the + for Log entry.
 export function ExerciseScreen({
   store,
@@ -26,10 +29,12 @@ export function ExerciseScreen({
   slideIn: boolean
   weightStepKg: WeightStepKg
 }) {
-  const log = useLiveQuery(() => exerciseLog(store, id), [store, id])
   const today = localToday()
+  const log = useLiveQuery(() => exerciseLog(store, id), [store, id])
+  const goal = useLiveQuery(() => exerciseGoal(store, id, today), [store, id, today])
   // How the entry page opened, while it's open: Log entry starts on today, a history row locks its day.
   const [entryPage, setEntryPage] = useState<{ day: Day; dayLocked: boolean }>()
+  const [goalPageOpen, setGoalPageOpen] = useState(false)
   // Always opens on Progress.
   const [tab, setTab] = useState<ExerciseTab>('progress')
   // The day just saved: its row lights up briefly.
@@ -85,11 +90,7 @@ export function ExerciseScreen({
             ) : found.entries.length === 0 ? (
               <EmptyTab>Log your first set, then set a goal to work towards.</EmptyTab>
             ) : (
-              // Until Goals land: what the tab will be for.
-              <EmptyTab>
-                Goals are coming soon: pick an estimated 1RM to reach by a date, and see how far you've come and whether
-                you're on pace.
-              </EmptyTab>
+              goal && goal !== 'not-found' && <GoalsTab goal={goal} onEdit={() => setGoalPageOpen(true)} />
             )}
           </ExerciseTabs>
         )}
@@ -109,6 +110,16 @@ export function ExerciseScreen({
             // Show the saved row lighting up, whichever tab was open.
             if (savedDay) setTab('progress')
           }}
+        />
+      )}
+      {found && goalPageOpen && goal && goal !== 'not-found' && (
+        <GoalSettingsPage
+          store={store}
+          exerciseId={found.exercise.id}
+          entries={entries}
+          goal={goal === 'no-goal' ? undefined : goal.goal}
+          today={today}
+          onClosed={() => setGoalPageOpen(false)}
         />
       )}
     </>

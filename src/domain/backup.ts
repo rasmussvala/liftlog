@@ -1,5 +1,5 @@
 // The Backup file (ADR 0002): every exercise and entry, for the user to keep outside the app.
-import { validateEntry, type Day, type Entry } from './entry'
+import { isCalendarDay, validateEntry, type Day, type Entry } from './entry'
 import { validateExerciseName, type Exercise, type ExerciseNameProblem } from './exercise'
 
 // Bump it, and teach the import to upgrade the old shape, whenever stored data changes.
@@ -129,15 +129,6 @@ function checkEntries(
     checked.push({ day, weightKg, reps })
   }
   return { entries: checked }
-}
-
-// "YYYY-MM-DD" naming a day that exists, so "2026-02-30" isn't one.
-function isCalendarDay(day: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
-  if (!match) return false
-  const [year, month, date] = match.slice(1).map(Number)
-  const parsed = new Date(Date.UTC(year, month - 1, date))
-  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === date
 }
 
 function upgrade(file: Record<string, unknown>, version: number): Record<string, unknown> {

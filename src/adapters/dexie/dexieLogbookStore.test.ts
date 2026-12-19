@@ -54,6 +54,31 @@ describe('upgrading from version 2', () => {
   })
 })
 
+// Opens a database at version 3 (before Goals), adds the given rows, then closes it.
+async function createVersion3Db(name: string, exercises: object[], entries: object[]) {
+  const db = new Dexie(name)
+  db.version(1).stores({ exercises: '++id, name', sets: '++id, exerciseId, date, [exerciseId+date]' })
+  db.version(2).stores({ sets: null, entries: '++id, exerciseId, &[exerciseId+day]' })
+  db.version(3).stores({ exercises: '++id, name, position' })
+  await db.table('exercises').bulkAdd(exercises)
+  await db.table('entries').bulkAdd(entries)
+  db.close()
+}
+
+describe('upgrading from version 3', () => {
+  it('keeps exercises and entries, with no Goals', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const exercise = { id: 3, name: 'Squat', position: 0 }
+    const entry = { id: 1, exerciseId: 3, day: '2026-10-01', weightKg: 100, reps: 5 }
+    await createVersion3Db(name, [exercise], [entry])
+
+    const store = createDexieLogbookStore(name)
+    expect(await store.listExercises()).toEqual([exercise])
+    expect(await store.listEntries(3)).toEqual([entry])
+    expect(await store.getGoal(3)).toBeUndefined()
+  })
+})
+
 describe('a brand-new database', () => {
   it('seeds the starter exercises at positions 0–5', async () => {
     const exercises = await createDexieLogbookStore(`test-${crypto.randomUUID()}`).listExercises()
