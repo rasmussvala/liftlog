@@ -51,7 +51,8 @@ Use cases are plain functions that take the store as their first argument. Anyth
 | `ui/router.ts` | Hash routing: `Route`, `useRoute()`, `href(route)`, `openScreen(route)`, `goHome()` ([ADR 0003](adr/0003-hash-routing.md)) |
 | `ui/PushedScreen.tsx` | The layout for a screen opened from Home: slide-in, "‹ Lifts" back button, large title |
 | `ui/CoverPage.tsx` | A full-screen page over a screen: slides up, header with its own buttons, no drag to dismiss |
-| `ui/FloatingPlus.tsx` | The round + fixed bottom-right: Add exercise on Home, Log entry on the exercise screen |
+| `ui/FloatingPlus.tsx` | The round + fixed bottom-right: Add exercise on Home |
+| `ui/ExerciseTabs.tsx` | The exercise screen's tabs: the selected tab's panel, then a fixed bottom bar with the tabs (Progress, Targets, Goals) in a translucent pill and a round + (Log entry) beside it. Solid under reduced transparency; no press scale under reduced motion |
 | `ui/SegmentedControl.tsx` | A pill of equal segments with a sliding selection, accessible as tabs |
 | `ui/press.ts` | `press`: the touch-down scale for pressables (the entry page and exercise page use it) |
 | `ui/screens/HomeScreen.tsx` | The user's exercises, in their order. + opens New exercise; swipe a row left to edit or delete it; long-press and drag to reorder |
@@ -60,7 +61,7 @@ Use cases are plain functions that take the store as their first argument. Anyth
 | `ui/physics.ts` | Spring, flick projection and rubber-banding for gestures |
 | `ui/Kg.tsx` | The grey " kg" unit after a weight |
 | `ui/format.ts` | Display formatting: day labels, dates (`dateLabel`), counts (`countLabel`), how long ago (`agoLabel`), weights, 1RM, change, entry warnings; `localToday()` |
-| `ui/screens/ExerciseScreen.tsx` | Progress chart, then a History \| Targets segmented control (always opens on History; saving an entry switches back to it). History is newest first, and a row opens its entry to edit or delete. Targets lists one row per rep count, to beat the latest entry, using the selected Weight step. A floating + opens Log entry. No entries: the chart's empty frame, a short message and no tabs |
+| `ui/screens/ExerciseScreen.tsx` | One exercise in three tabs, on `ExerciseTabs` (always opens on Progress; saving an entry switches to it). Progress: the progress chart, then history newest first, where a row opens its entry to edit or delete. Targets: one row per rep count, to beat the latest entry, using the selected Weight step. Goals: a short note on what Goals will be. The bar's + opens Log entry. No entries: Progress shows the chart's empty frame and how to log, Targets and Goals ask for a first entry |
 | `ui/screens/EntryPage.tsx` | Log, edit or delete an entry, on a `CoverPage`. Weight +/- buttons use the selected Weight step. Opened from a history row, the day is locked |
 | `ui/screens/ExercisePage.tsx` | New exercise / Edit exercise, on a `CoverPage`: the name, and Delete exercise when editing |
 | `ui/screens/useEntryDraft.ts` | The entry page's form state: typed text, placeholders, steppers, warnings |

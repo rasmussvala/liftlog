@@ -36,6 +36,7 @@ iOS text styles. Each one sets size, line height, weight and letter spacing toge
 | `text-body` | 17px | Regular | Default text, input values |
 | `text-subhead` | 15px | Regular | Descriptions under a title |
 | `text-footnote` | 13px | Regular | Dates, units, small print |
+| `text-caption` | 11px | Regular | Tab bar labels |
 
 Sizes are in `rem`, so the user's text size setting still scales them. The font is the system font (San Francisco on iPhone).
 

@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 
-// The round + fixed bottom-right, over the screen's content. Lists under it need bottom room (`pb-32` or `mb-20`).
+// The round + fixed bottom-right, over the screen's content (Add exercise on Home). Lists under it need bottom room (`pb-32` or `mb-20`).
 export function FloatingPlus({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
