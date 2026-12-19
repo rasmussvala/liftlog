@@ -1,11 +1,13 @@
-// The Backup file (ADR 0002): every exercise and entry, for the user to keep outside the app.
+// The Backup file (ADR 0002): every exercise, entry and Goal, for the user to keep outside the app.
 import { isCalendarDay, validateEntry, type Day, type Entry } from './entry'
 import { validateExerciseName, type Exercise, type ExerciseNameProblem } from './exercise'
+import { validateGoal, type Goal } from './goal'
 
 // Bump it, and teach the import to upgrade the old shape, whenever stored data changes.
-export const BACKUP_VERSION = 1
+// Version 2 added each exercise's Goal.
+export const BACKUP_VERSION = 2
 
-// The version-1 file. Exercises in the user's order on Home, entries oldest first.
+// The version-2 file. Exercises in the user's order on Home, entries oldest first, and the exercise's Goal if it has one.
 // No database ids (they only mean something on one phone) and no Estimated 1RM (worked out from entries).
 export interface BackupData {
   version: typeof BACKUP_VERSION
@@ -14,23 +16,28 @@ export interface BackupData {
   exercises: BackupExercise[]
 }
 
-// An exercise in a Backup: its name and what each of its entries records, oldest first.
+// An exercise in a Backup: its name, what each of its entries records, oldest first, and its Goal if it has one.
 export interface BackupExercise {
   name: string
   entries: BackupEntry[]
+  goal?: Goal
 }
 
 export type BackupEntry = Pick<Entry, 'day' | 'weightKg' | 'reps'>
 
-// Turns the user's exercises, each with all its entries, into a Backup. Give the exercises in the
-// user's order and the entries oldest first, as the store lists them: the Backup keeps both orders.
-export function buildBackup(exercises: { exercise: Exercise; entries: Entry[] }[], exportedAt: Date): BackupData {
+// Turns the user's exercises, each with all its entries and its Goal if it has one, into a Backup. Give the exercises
+// in the user's order and the entries oldest first, as the store lists them: the Backup keeps both orders.
+export function buildBackup(
+  exercises: { exercise: Exercise; entries: Entry[]; goal?: Goal }[],
+  exportedAt: Date,
+): BackupData {
   return {
     version: BACKUP_VERSION,
     exportedAt: exportedAt.toISOString(),
-    exercises: exercises.map(({ exercise, entries }) => ({
+    exercises: exercises.map(({ exercise, entries, goal }) => ({
       name: exercise.name,
       entries: entries.map(({ day, weightKg, reps }) => ({ day, weightKg, reps })),
+      ...(goal && { goal: goalValues(goal) }),
     })),
   }
 }
@@ -54,7 +61,7 @@ export type BackupRead =
 // not-a-backup: not JSON, or not shaped like any Backup version.
 // newer-version: made by a newer liftlog than this one, so the user should update the app.
 // The rest are rules the app itself enforces
-// (validateExerciseName, validateEntry, a valid Day, one entry per exercise per day), so a Backup
+// (validateExerciseName, validateEntry, a valid Day, one entry per exercise per day, validateGoal), so a Backup
 // can't hold anything the app wouldn't accept.
 export type BackupProblem =
   | 'not-a-backup'
@@ -66,6 +73,7 @@ export type BackupProblem =
   | 'bad-reps'
   | 'bad-day'
   | 'duplicate-day'
+  | 'bad-goal'
 
 const NAME_PROBLEMS: Record<ExerciseNameProblem, BackupProblem> = {
   blank: 'blank-name',
@@ -74,8 +82,10 @@ const NAME_PROBLEMS: Record<ExerciseNameProblem, BackupProblem> = {
 }
 
 // How to turn a file of each older version into the next version's shape, keyed by the old version.
-// Version 1 is the only one so far. When version 2 comes, add 1: (file) => …the version-2 shape.
-const UPGRADES: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {}
+const UPGRADES: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {
+  // Version 1 had no Goals: its exercises are version-2 exercises without one.
+  1: (file) => ({ ...file, version: 2 }),
+}
 
 // Reads a Backup file's text: checks the version, upgrades an older file, then checks the shape
 // and the app's rules. Any problem rejects the whole file.
@@ -108,7 +118,9 @@ function checkRules(file: BackupData): { backup: BackupData; problem?: never } |
     names.push(name.name)
     const entries = checkEntries(exercise.entries)
     if (entries.problem) return { problem: entries.problem }
-    exercises.push({ name: name.name, entries: entries.entries })
+    const { goal } = exercise
+    if (goal && validateGoal(goal)) return { problem: 'bad-goal' }
+    exercises.push({ name: name.name, entries: entries.entries, ...(goal && { goal: goalValues(goal) }) })
   }
   return { backup: { version: BACKUP_VERSION, exportedAt: file.exportedAt, exercises } }
 }
@@ -130,6 +142,15 @@ function checkEntries(
   }
   return { entries: checked }
 }
+
+// Only what a Goal stores, leaving out anything else in the file.
+const goalValues = ({ goalKg, goalDate, startDay, trainingLevel, useTrend }: Goal): Goal => ({
+  goalKg,
+  goalDate,
+  startDay,
+  trainingLevel,
+  useTrend,
+})
 
 function upgrade(file: Record<string, unknown>, version: number): Record<string, unknown> {
   let upgraded = file
@@ -166,6 +187,18 @@ function isExerciseShape(exercise: unknown): boolean {
         typeof entry.day === 'string' &&
         typeof entry.weightKg === 'number' &&
         typeof entry.reps === 'number',
-    )
+    ) &&
+    (exercise.goal === undefined || isGoalShape(exercise.goal))
+  )
+}
+
+function isGoalShape(goal: unknown): boolean {
+  return (
+    isObject(goal) &&
+    typeof goal.goalKg === 'number' &&
+    typeof goal.goalDate === 'string' &&
+    typeof goal.startDay === 'string' &&
+    typeof goal.trainingLevel === 'string' &&
+    typeof goal.useTrend === 'boolean'
   )
 }
