@@ -1,26 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { exerciseLog, type LogEntry } from '../../../application/entries'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
 import { estimate1RM, targets } from '../../../domain/progress'
 import type { WeightStepKg } from '../../../domain/weightStep'
-import { FloatingPlus } from '../FloatingPlus'
+import { ExerciseTabs, type ExerciseTab } from '../ExerciseTabs'
 import { dayLabel, formatChange, formatEstimate, formatWeight, localToday } from '../format'
 import { Kg } from '../Kg'
 import { ProgressChart } from '../ProgressChart'
 import { PushedScreen } from '../PushedScreen'
 import { goHome } from '../router'
-import { SegmentedControl } from '../SegmentedControl'
 import { EntryPage } from './EntryPage'
 
-type Tab = (typeof TABS)[number]['id']
-const TABS = [
-  { id: 'history', label: 'History' },
-  { id: 'targets', label: 'Targets' },
-] as const
-
-// One exercise: its progress chart, then History (newest first) or Targets, and a floating + for Log entry.
+// One exercise, in three tabs: Progress (the chart, then history newest first), Targets and Goals.
+// A bottom bar holds the tabs and the + for Log entry.
 export function ExerciseScreen({
   store,
   id,
@@ -36,8 +30,8 @@ export function ExerciseScreen({
   const today = localToday()
   // How the entry page opened, while it's open: Log entry starts on today, a history row locks its day.
   const [entryPage, setEntryPage] = useState<{ day: Day; dayLocked: boolean }>()
-  // Always opens on History.
-  const [tab, setTab] = useState<Tab>('history')
+  // Always opens on Progress.
+  const [tab, setTab] = useState<ExerciseTab>('progress')
   // The day just saved: its row lights up briefly.
   const [flash, setFlash] = useState<Day>()
 
@@ -59,18 +53,17 @@ export function ExerciseScreen({
     <>
       <PushedScreen title={found?.exercise.name ?? ''} slideIn={slideIn}>
         {found && (
-          <>
-            <ProgressChart entries={entries} today={today} />
-            {found.entries.length === 0 ? (
-              // The chart's empty frame already says sets will show up there, so this only says how.
-              <p className="mt-8 px-5 text-subhead text-label-secondary">Tap + to log your first set.</p>
-            ) : (
+          // Log entry always starts on today, whether or not today has an entry.
+          <ExerciseTabs selected={tab} onSelect={setTab} onLog={() => setEntryPage({ day: today, dayLocked: false })}>
+            {tab === 'progress' ? (
               <>
-                <SegmentedControl segments={TABS} selected={tab} onSelect={setTab} className="mx-5 mt-8" />
-                {tab === 'history' ? (
+                <ProgressChart entries={entries} today={today} />
+                {found.entries.length === 0 ? (
+                  // The chart's empty frame already says sets will show up there, so this only says how.
+                  <p className="mt-8 px-5 text-subhead text-label-secondary">Tap + to log your first set.</p>
+                ) : (
                   // One grid for every row, so the columns line up: weight, × reps, spacer, estimated 1RM, day.
-                  // Room at the end so the floating + never covers the last row.
-                  <ul role="tabpanel" className="mt-6 mb-20 grid grid-cols-[auto_auto_1fr_auto_auto] tabular-nums">
+                  <ul className="mt-6 grid grid-cols-[auto_auto_1fr_auto_auto] tabular-nums">
                     {found.entries.map((item) => (
                       <HistoryRow
                         key={item.entry.id}
@@ -81,14 +74,24 @@ export function ExerciseScreen({
                       />
                     ))}
                   </ul>
-                ) : (
-                  <TargetsList entries={entries} weightStepKg={weightStepKg} />
                 )}
               </>
+            ) : tab === 'targets' ? (
+              found.entries.length === 0 ? (
+                <EmptyTab>Log your first set to see the weights that would beat it.</EmptyTab>
+              ) : (
+                <TargetsList entries={entries} weightStepKg={weightStepKg} />
+              )
+            ) : found.entries.length === 0 ? (
+              <EmptyTab>Log your first set, then set a goal to work towards.</EmptyTab>
+            ) : (
+              // Until Goals land: what the tab will be for.
+              <EmptyTab>
+                Goals are coming soon: pick an estimated 1RM to reach by a date, and see how far you've come and whether
+                you're on pace.
+              </EmptyTab>
             )}
-            {/* Log entry always starts on today, whether or not today has an entry. */}
-            <FloatingPlus label="Log entry" onClick={() => setEntryPage({ day: today, dayLocked: false })} />
-          </>
+          </ExerciseTabs>
         )}
       </PushedScreen>
       {found && entryPage && (
@@ -103,8 +106,8 @@ export function ExerciseScreen({
           onClosed={(savedDay) => {
             setEntryPage(undefined)
             setFlash(savedDay)
-            // Show the saved row lighting up, even if Targets was open.
-            if (savedDay) setTab('history')
+            // Show the saved row lighting up, whichever tab was open.
+            if (savedDay) setTab('progress')
           }}
         />
       )}
@@ -152,11 +155,11 @@ function TargetsList({ entries, weightStepKg }: { entries: readonly Entry[]; wei
   const table = targets(entries, weightStepKg)
   if (!table) return null
   return (
-    <div role="tabpanel">
+    <>
       <p className="mt-4 px-5 text-subhead text-label-secondary">
         Your latest estimated 1RM is {formatEstimate(table.beat)} kg. Each target beats it.
       </p>
-      <table className="mt-2 mb-20 w-full table-fixed border-collapse tabular-nums">
+      <table className="mt-2 w-full table-fixed border-collapse tabular-nums">
         <colgroup>
           <col className="w-[15%]" />
           <col className="w-[31%]" />
@@ -196,6 +199,11 @@ function TargetsList({ entries, weightStepKg }: { entries: readonly Entry[]; wei
           })}
         </tbody>
       </table>
-    </div>
+    </>
   )
+}
+
+// A tab with nothing to show yet: a short line under the title.
+function EmptyTab({ children }: { children: ReactNode }) {
+  return <p className="mt-4 px-5 text-subhead text-label-secondary">{children}</p>
 }
