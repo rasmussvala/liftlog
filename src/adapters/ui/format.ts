@@ -10,6 +10,14 @@ export function localToday(now = new Date()): Day {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+// A day's month and year: "June 2027".
+export function monthYearLabel(day: Day): string {
+  const [year, month] = day.split('-').map(Number)
+  return `${LONG_MONTHS[month - 1]} ${year}`
+}
+
 // "Today", else "17 Sep", plus the year when it isn't this year: "17 Sep 2025".
 export function dayLabel(day: Day, today: Day): string {
   if (day === today) return 'Today'

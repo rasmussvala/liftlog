@@ -4,6 +4,7 @@ import { createDexieLogbookStore } from '../adapters/dexie/dexieLogbookStore'
 import { parseBackup, serializeBackup } from '../domain/backup'
 import { exportBackup, importBackup } from './backup'
 import { addExercise, deleteExercise, listExercises, moveExercise } from './exercises'
+import { saveGoal } from './goals'
 
 // A fresh database per test, seeded with the six starter exercises.
 const freshStore = () => createDexieLogbookStore(`test-${crypto.randomUUID()}`)
@@ -115,6 +116,18 @@ describe('importBackup', () => {
       { name: 'Front squat', entries: [{ day: '2026-11-02', weightKg: 70, reps: 6 }] },
       { name: 'Squat', entries: [] },
     ])
+  })
+
+  it('removes the Goals that were there', async () => {
+    const store = freshStore()
+    const [squat] = await listExercises(store)
+    await store.addEntry({ exerciseId: squat.id, day: '2026-10-01', weightKg: 100, reps: 5 })
+    await saveGoal(store, squat.id, { goalKg: 135, goalDate: '2027-04-01', trainingLevel: 'intermediate', useTrend: false }, '2026-10-01')
+
+    await importBackup(store, read(JSON.stringify({ version: 1, exportedAt: '2026-11-03T18:30:00.000Z', exercises: [{ name: 'Squat', entries: [] }] })))
+
+    const exercises = await listExercises(store)
+    expect(await Promise.all([squat, ...exercises].map((exercise) => store.getGoal(exercise.id)))).toEqual([undefined, undefined])
   })
 
   it('leaves no exercises after importing an empty Backup, and adds no starter exercises back', async () => {

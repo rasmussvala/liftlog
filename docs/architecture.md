@@ -14,7 +14,7 @@ src/
 
 | You're writing… | It goes in |
 |---|---|
-| A rule about exercises or entries, a calculation, the backup file format | `domain/` |
+| A rule about exercises, entries or Goals, a calculation, the backup file format | `domain/` |
 | Something the user can do (log an entry, import a backup) | `application/` |
 | Anything that imports Dexie, React or a browser API | `adapters/` |
 
@@ -25,20 +25,22 @@ src/
 | Module | Exports |
 |---|---|
 | `exercise.ts` | `Exercise` (with its `position` on Home), `STARTER_EXERCISES`, `validateExerciseName(name, otherNames)`: the trimmed name, or `blank` / `too-long` / `taken` |
-| `entry.ts` | `Entry`, `Day` (`"2026-10-31"`, the user's local date), `validateEntry(weightText, repsText)`: the parsed values or a problem code per field |
+| `entry.ts` | `Entry`, `Day` (`"2026-10-31"`, the user's local date), `isCalendarDay(value)`, `validateEntry(weightText, repsText)`: the parsed values or a problem code per field |
 | `progress.ts` | `estimate1RM(weightKg, reps)`, `currentEstimate(entries) → { latest, estimated1RM, change }`, `progress(entries) → { day, estimated1RM }[]` (oldest first, for the chart), `targets(entries, weightStepKg) → { beat, targets: { reps, weightKg }[] }` (one Target per rep count, 1–12) |
 | `weightStep.ts` | Available `WeightStepKg` options, the 2.5 kg default, and `stepWeight(weightKg, direction, weightStepKg)` |
 | `progressChart.ts` | The progress chart's model. `TimeSpan` (`M` / `6M` / `Y` / `All`), `openingTimeSpan(entries, today)`, `chartModel(entries, today, timeSpan, offset)`: for a period (0 = the current one), the window as day numbers, its entries, Best, the change, the header's dates, the y-axis `scale` and `maxOffset`. Also `chartPoints`, `timeSpanLength`, `windowAt`, `dayNumber` / `dayFromNumber` |
+| `goal.ts` | `Goal` (`goalKg` in 2.5 kg steps, `goalDate`, `startDay`, `trainingLevel`, `useTrend`), `TrainingLevel` / `TRAINING_LEVELS`, `GOAL_STEP_KG`, `validateGoal(goal)`: a problem code or nothing, `newGoal(entries, today)`: the default for a new Goal (about 15% above current, 6 months out, Intermediate, no Trend), `goalView(goal, entries, today) → { start, current, share, reached, kgToGo, sliders }`: what the Goals tab and goal settings show (start from the latest entry on or before `startDay`, else the earliest), or undefined with no entries. `addMonths(day, months)` |
 | `backup.ts` | `BackupData` (the version-1 file, ADR 0002), `buildBackup(logbook, exportedAt)`, `serializeBackup(data)`, `backupFileName(day)`, `parseBackup(json)`: upgrades an older version, checks the whole file against the app's own rules, and gives the Backup with its counts and export date, or one problem code |
 
 ### application/
 
 | Module | Exports |
 |---|---|
-| `logbookStore.ts` | `LogbookStore`: the only port. Exercises: `listExercises` (by position), `getExercise`, `addExercise`, `renameExercise`, `deleteExercise` (with entries, atomically), `reorderExercises`. Entries: `listEntries`, `addEntry`, `updateEntry`, `deleteEntry`. Both: `replaceAll` (a Backup's exercises and entries, in one transaction) |
+| `logbookStore.ts` | `LogbookStore`: the only port. Exercises: `listExercises` (by position), `getExercise`, `addExercise`, `renameExercise`, `deleteExercise` (with entries and Goal, atomically), `reorderExercises`. Entries: `listEntries`, `addEntry`, `updateEntry`, `deleteEntry`. Goals: `getGoal`, `saveGoal` (insert or replace: at most one per exercise), `deleteGoal`. All: `replaceAll` (a Backup's exercises and entries, in one transaction; removes every Goal) |
 | `homeOverview.ts` | `homeOverview(store)`: one item per exercise, in the user's order, with its current estimate and `entryCount`, for Home |
 | `exercises.ts` | `listExercises`, `addExercise`, `renameExercise`, `deleteExercise` (deletes its entries too), `moveExercise(store, id, toIndex)` |
 | `entries.ts` | `exerciseLog(store, id) → { exercise, entries } \| 'not-found'` (entries newest first, each with its estimated 1RM), `saveEntry(store, input, today)` (adds, or updates the day's entry), `deleteEntry(store, id)` |
+| `goals.ts` | `exerciseGoal(store, id, today) → { goal, view } \| 'no-goal' \| 'not-found'` (`view` undefined with no entries), `saveGoal(store, id, input, today)` (a new Goal starts today, an edit keeps `startDay`; refuses no entries and an invalid Goal), `removeGoal(store, id)` |
 | `backup.ts` | `exportBackup(store, exportedAt)`: every exercise in the user's order with its entries, as `BackupData`. `importBackup(store, backup)`: replaces everything with a Backup `parseBackup` has checked |
 
 Use cases are plain functions that take the store as their first argument. Anything time-dependent takes `today` as a parameter.
@@ -47,7 +49,7 @@ Use cases are plain functions that take the store as their first argument. Anyth
 
 | Module | What it does |
 |---|---|
-| `dexie/dexieLogbookStore.ts` | The Dexie database and `LogbookStore` implementation. The only module that imports Dexie (its test file does too) |
+| `dexie/dexieLogbookStore.ts` | The Dexie database (version 4 adds `goals`, keyed by exercise id) and `LogbookStore` implementation. The only module that imports Dexie (its test file does too) |
 | `ui/router.ts` | Hash routing: `Route`, `useRoute()`, `href(route)`, `openScreen(route)`, `goHome()` ([ADR 0003](adr/0003-hash-routing.md)) |
 | `ui/PushedScreen.tsx` | The layout for a screen opened from Home: slide-in, "‹ Lifts" back button, large title |
 | `ui/CoverPage.tsx` | A full-screen page over a screen: slides up, header with its own buttons, no drag to dismiss |
@@ -60,8 +62,11 @@ Use cases are plain functions that take the store as their first argument. Anyth
 | `ui/useReorder.ts` | Long-press and drag to reorder a list |
 | `ui/physics.ts` | Spring, flick projection and rubber-banding for gestures |
 | `ui/Kg.tsx` | The grey " kg" unit after a weight |
-| `ui/format.ts` | Display formatting: day labels, dates (`dateLabel`), counts (`countLabel`), how long ago (`agoLabel`), weights, 1RM, change, entry warnings; `localToday()` |
-| `ui/screens/ExerciseScreen.tsx` | One exercise in three tabs, on `ExerciseTabs` (always opens on Progress; saving an entry switches to it). Progress: the progress chart, then history newest first, where a row opens its entry to edit or delete. Targets: one row per rep count, to beat the latest entry, using the selected Weight step. Goals: a short note on what Goals will be. The bar's + opens Log entry. No entries: Progress shows the chart's empty frame and how to log, Targets and Goals ask for a first entry |
+| `ui/format.ts` | Display formatting: day labels, dates (`dateLabel`, `monthYearLabel`), counts (`countLabel`), how long ago (`agoLabel`), weights, 1RM, change, entry warnings; `localToday()` |
+| `ui/screens/ExerciseScreen.tsx` | One exercise in three tabs, on `ExerciseTabs` (always opens on Progress; saving an entry switches to it). Progress: the progress chart, then history newest first, where a row opens its entry to edit or delete. Targets: one row per rep count, to beat the latest entry, using the selected Weight step. Goals: `GoalsTab`, with goal settings over the screen. The bar's + opens Log entry. No entries: Progress shows the chart's empty frame and how to log, Targets and Goals ask for a first entry |
+| `ui/screens/GoalsTab.tsx` | The Goals tab: "Your strength goal", the goal weight as a large title with an edit button, then `GoalProgress`; or a card with Set goal |
+| `ui/GoalProgress.tsx` | The progress meter: "N% of the way" and "X kg to go", or "Goal reached" |
+| `ui/screens/GoalSettingsPage.tsx` | Set or edit a Goal, on a `CoverPage`: goal weight slider (2.5 kg steps) and goal date slider (whole months). Done saves; Back asks "Discard changes?" only if something changed; Remove goal asks first |
 | `ui/screens/EntryPage.tsx` | Log, edit or delete an entry, on a `CoverPage`. Weight +/- buttons use the selected Weight step. Opened from a history row, the day is locked |
 | `ui/screens/ExercisePage.tsx` | New exercise / Edit exercise, on a `CoverPage`: the name, and Delete exercise when editing |
 | `ui/screens/useEntryDraft.ts` | The entry page's form state: typed text, placeholders, steppers, warnings |

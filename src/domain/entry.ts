@@ -1,6 +1,16 @@
 // The user's local calendar date, as "YYYY-MM-DD" (e.g. "2026-10-31").
 export type Day = string
 
+// "YYYY-MM-DD" naming a day that exists, so "2026-02-30" isn't one.
+export function isCalendarDay(day: unknown): boolean {
+  if (typeof day !== 'string') return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+  if (!match) return false
+  const [year, month, date] = match.slice(1).map(Number)
+  const parsed = new Date(Date.UTC(year, month - 1, date))
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === date
+}
+
 // The best set the user did for one exercise on one day. At most one per exercise per day (ADR 0001).
 // Stores what was lifted, never the estimated 1RM.
 export interface Entry {
