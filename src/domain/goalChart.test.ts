@@ -60,6 +60,14 @@ describe('goal chart', () => {
     ])
   })
 
+  it('plots progress from the first entry, not flat from the start day, for a Goal set before any', () => {
+    const { progress } = chartFor([entry('2026-12-05', 102), entry('2026-12-12', 106)])
+    expect(progress.map(({ day, kg }) => [day, kg])).toEqual([
+      ['2026-12-05', 102],
+      ['2026-12-12', 106],
+    ])
+  })
+
   it('stretches the y-axis to fit progress above the goal or below the start', () => {
     const above = chartFor([entry('2026-12-01', 100), entry('2026-12-15', 126)])
     expect([above.lo, above.hi]).toEqual([100, 126])

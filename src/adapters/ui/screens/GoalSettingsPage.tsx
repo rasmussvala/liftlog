@@ -4,13 +4,14 @@ import { removeGoal, saveGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
 import { addMonths } from '../../../domain/day'
-import { GOAL_STEP_KG, goalView, type Goal } from '../../../domain/goal'
-import { editGoalDraft, goalDraftChanged, openGoalDraft, type GoalDraftEdit } from '../../../domain/goalDraft'
+import { GOAL_STEP_KG, type Goal } from '../../../domain/goal'
+import { editGoalDraft, goalDraftChanged, goalDraftView, openGoalDraft, type GoalDraftEdit } from '../../../domain/goalDraft'
 import { CoverPage } from '../CoverPage'
 import { ForecastInfoButton } from '../ForecastInfo'
 import { countLabel, formatWeight, monthYearLabel } from '../format'
 import { GoalSlider } from '../GoalSlider'
 import { press } from '../press'
+import { RemoveGoalButton } from '../RemoveGoalButton'
 import { TrainingLevelPicker } from '../TrainingLevelPicker'
 
 interface GoalSettingsPageProps {
@@ -32,14 +33,11 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
   const [draft, setDraft] = useState(() => openGoalDraft(goal, entries, today)!)
   const edit = (change: GoalDraftEdit) => setDraft((current) => editGoalDraft(current, change))
   const { goalKg, goalDate, trainingLevel } = draft.goal
-  const { sliders, forecast } = goalView(draft.goal, entries, today)!
-  // The goal weight slider's ends depend only on current, so they never move under the thumb. The date slider's end
-  // follows the goal weight and rate, not the date, so it stays put as its own thumb moves.
-  const [weightBounds] = useState(() => ({ minKg: sliders.minKg, maxKg: sliders.maxKg }))
+  // The goal weight slider keeps the bounds it opened with. The date slider's end follows the goal weight and rate,
+  // not the date, so it stays put as its own thumb moves.
+  const { sliders, forecast } = goalDraftView(draft, entries, today)!
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
-  // Markers only while the goal differs from the Forecast: one tap on either makes it match, and both go. The date
-  // slider always reaches the forecast month.
   const { kg: forecastKg, months: forecastMonths } = forecast.markers
 
   // On failure the page stays open, so nothing picked is lost.
@@ -65,10 +63,7 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
     if (goalDraftChanged(draft) && !window.confirm('Discard changes?')) return
     setClosing(true)
   }
-  const remove = () => {
-    if (!window.confirm('Remove this goal? You can set a new goal later.')) return
-    void run(() => removeGoal(store, exerciseId), 'Removing the goal failed')
-  }
+  const remove = () => void run(() => removeGoal(store, exerciseId), 'Removing the goal failed')
 
   const header = (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-1">
@@ -93,11 +88,11 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
           label="My strength goal"
           valueLabel={`${formatWeight(goalKg)} kg`}
           bounds={{
-            min: weightBounds.minKg,
-            max: weightBounds.maxKg,
+            min: sliders.minKg,
+            max: sliders.maxKg,
             step: GOAL_STEP_KG,
-            minLabel: `${formatWeight(weightBounds.minKg)} kg`,
-            maxLabel: `${formatWeight(weightBounds.maxKg)} kg`,
+            minLabel: `${formatWeight(sliders.minKg)} kg`,
+            maxLabel: `${formatWeight(sliders.maxKg)} kg`,
           }}
           value={goalKg}
           onChange={(kg) => edit({ goalKg: kg })}
@@ -153,11 +148,7 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
           </div>
         )}
 
-        {goal && (
-          <button onClick={remove} className={`mt-8 min-h-14 w-full rounded-card bg-surface text-body text-destructive ${press}`}>
-            Remove goal
-          </button>
-        )}
+        {goal && <RemoveGoalButton onRemove={remove} />}
       </section>
     </CoverPage>
   )

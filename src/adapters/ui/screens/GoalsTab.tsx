@@ -7,6 +7,7 @@ import { GoalChart } from '../GoalChart'
 import { GoalProgress } from '../GoalProgress'
 import { Kg } from '../Kg'
 import { press } from '../press'
+import { RemoveGoalButton } from '../RemoveGoalButton'
 
 // The exercise screen's Goals tab: its Goal, the progress meter and the chart, or a card to set one. A Goal whose
 // entries were all deleted is kept and shown, with nothing to measure it against: it can only be removed until a set
@@ -20,7 +21,7 @@ export function GoalsTab({
   exerciseGoal: ExerciseGoal | 'no-goal'
   today: Day
   onEdit: () => void
-  // Asks first.
+  // Once the user confirms.
   onRemove: () => void
 }) {
   if (exerciseGoal === 'no-goal') {
@@ -47,9 +48,7 @@ export function GoalsTab({
         </h2>
         <p className="mt-1 text-subhead text-label-secondary">By {shortMonthYearLabel(goal.goalDate)}</p>
         <p className="mt-6 text-subhead text-label-secondary">Log a set to see how close you are to your goal.</p>
-        <button onClick={onRemove} className={`mt-8 min-h-14 w-full rounded-card bg-surface text-body text-destructive ${press}`}>
-          Remove goal
-        </button>
+        <RemoveGoalButton onRemove={onRemove} />
       </section>
     )
   }

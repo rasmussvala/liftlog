@@ -97,10 +97,9 @@ export function ExerciseScreen({
                   exerciseGoal={goal}
                   today={today}
                   onEdit={() => setGoalPageOpen(true)}
-                  onRemove={() => {
-                    if (!window.confirm('Remove this goal? You can set a new goal later.')) return
+                  onRemove={() =>
                     removeGoal(store, found.exercise.id).catch((error) => console.error('Removing the goal failed', error))
-                  }}
+                  }
                 />
               )
             )}

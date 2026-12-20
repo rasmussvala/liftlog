@@ -82,7 +82,9 @@ export function validateGoal(goal: Goal): GoalProblem | undefined {
 }
 
 // What the Goals tab and goal settings show for a Goal. Undefined with no entries. Entries may come in any order.
-export function goalView(goal: Goal, entries: readonly Entry[], today: Day): GoalView | undefined {
+// `openedKg` is another goal weight the goal weight slider must reach: the one goal settings opened with, so its
+// bounds stay put as the thumb moves (see goalDraftView).
+export function goalView(goal: Goal, entries: readonly Entry[], today: Day, openedKg = goal.goalKg): GoalView | undefined {
   const points = entries
     .toSorted((a, b) => a.day.localeCompare(b.day))
     .map((entry) => ({ day: entry.day, estimated1RM: estimate1RM(entry.weightKg, entry.reps) }))
@@ -94,7 +96,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   // How much of the goal weight I lift now, not how far I've come since the start: 80 of 100 kg is 80%.
   const share = reached ? 1 : clamp(current / goal.goalKg, 0, 1)
   const months = Math.max(1, monthsBetween(today, goal.goalDate))
-  const weightBounds = goalWeightBounds(current, goal.goalKg)
+  const weightBounds = reaching(reaching(goalWeightBounds(current), goal.goalKg), openedKg)
   const dateBeforeToday = goal.goalDate < today
   const forecast = goalForecast(goal, entries, today, {
     current,
@@ -140,12 +142,18 @@ export function newGoal(entries: readonly Entry[], today: Day): Goal | undefined
 }
 
 // The goal weight slider: from current rounded down (at least 2.5 kg) to 100 kg above that, or twice current if higher.
-// A goal weight outside that stretches it, so the thumb sits on the goal weight and touching it doesn't lose it.
-function goalWeightBounds(current: number, goalKg?: number) {
+function goalWeightBounds(current: number): WeightBounds {
   const minKg = Math.max(MIN_GOAL_KG, roundDown(current))
-  const maxKg = Math.max(minKg + 100, roundUp(current * 2))
-  return goalKg === undefined ? { minKg, maxKg } : { minKg: Math.min(minKg, goalKg), maxKg: Math.max(maxKg, goalKg) }
+  return { minKg, maxKg: Math.max(minKg + 100, roundUp(current * 2)) }
 }
+
+// The bounds stretched to reach a goal weight outside them (one a Backup brought, or set before a heavier or lighter
+// entry), so the thumb sits on it and touching the slider doesn't lose it.
+type WeightBounds = { minKg: number; maxKg: number }
+const reaching = ({ minKg, maxKg }: WeightBounds, kg: number): WeightBounds => ({
+  minKg: Math.min(minKg, kg),
+  maxKg: Math.max(maxKg, kg),
+})
 
 const isStep = (kg: number) => Number.isInteger(kg / GOAL_STEP_KG)
 

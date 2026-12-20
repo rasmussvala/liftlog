@@ -90,6 +90,12 @@ describe('goalView sliders', () => {
     expect(goalView(goal(), [entry('2026-12-10', 104)], today)?.sliders).toMatchObject({ minKg: 102.5, maxKg: 210 })
   })
 
+  it('stretches the goal weight slider to reach a goal weight outside it, as a Backup or a new entry can leave it', () => {
+    // Current 80 alone runs the slider 80–180 kg; current 102 alone starts it at 100 kg.
+    expect(goalView(goal({ goalKg: 300 }), [entry('2026-12-10', 80)], today)?.sliders).toMatchObject({ minKg: 80, maxKg: 300 })
+    expect(goalView(goal({ goalKg: 97.5 }), [entry('2026-12-10', 102)], today)?.sliders).toMatchObject({ minKg: 97.5 })
+  })
+
   it('starts the goal weight at one 2.5 kg step at the lowest', () => {
     expect(goalView(goal({ goalKg: 12.5 }), [entry('2026-12-10', 10)], today)?.sliders).toMatchObject({ minKg: 10, maxKg: 110 })
     expect(goalView(goal({ goalKg: 2.5 }), [entry('2026-12-10', 1)], today)?.sliders).toMatchObject({ minKg: 2.5, maxKg: 102.5 })
@@ -149,6 +155,8 @@ describe('newGoal', () => {
 
   it('has no 100 kg floor, so a light lift gets a light goal', () => {
     expect(newGoal([entry('2026-12-10', 30)], today)?.goalKg).toBe(35)
+    // A weighted pull-up logged as only the added weight: 2.5 kg × 8, about 3.17 kg.
+    expect(newGoal([entry('2026-12-10', 2.5, 8)], today)?.goalKg).toBe(5)
   })
 
   it('stays within the goal weight slider, which starts at 2.5 kg', () => {
@@ -246,11 +254,9 @@ describe('goalView forecast', () => {
     expect(slower?.forecast.reachedKg).toBe(105)
   })
 
-  it('keeps the forecast weight within the goal weight slider', () => {
-    // A steep Trend, about 27 kg a month, would pass the slider's 200 kg end in a year.
-    const entries = [entry('2026-11-21', 50), entry('2026-12-05', 75), entry('2026-12-19', 100)]
-    const view = goalView(goal({ useTrend: true, goalDate: '2027-12-19' }), entries, today)
-    expect(view?.forecast.reachedKg).toBe(200)
+  it('differs from a forecast that barely moves, for a light lift with a heavy goal', () => {
+    // 20 kg in 6 months, while the Forecast barely moves from 3.17 kg.
+    expect(goalView(goal({ goalKg: 20 }), [entry('2026-12-10', 2.5, 8)], today)?.forecast.differs).toBe(true)
   })
 
   it('forecasts the month the goal weight would be reached', () => {

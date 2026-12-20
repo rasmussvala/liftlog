@@ -2,7 +2,7 @@
 import { addMonths } from './day'
 import type { Day, Entry } from './entry'
 import { withDefaultRate } from './forecast'
-import { newGoal, type Goal, type TrainingLevel } from './goal'
+import { goalView, newGoal, type Goal, type GoalView, type TrainingLevel } from './goal'
 
 export interface GoalDraft {
   // What the page opened with: the Goal being edited, or a new Goal's defaults.
@@ -45,4 +45,10 @@ export function goalDraftChanged({ opened, goal }: GoalDraft): boolean {
     goal.trainingLevel !== opened.trainingLevel ||
     goal.useTrend !== opened.useTrend
   )
+}
+
+// What goal settings show for the draft: goalView, with the goal weight slider kept on the bounds it opened with, so
+// its ends and the Forecast's markers never move under the thumb. Undefined with no entries.
+export function goalDraftView(draft: GoalDraft, entries: readonly Entry[], today: Day): GoalView | undefined {
+  return goalView(draft.goal, entries, today, draft.opened.goalKg)
 }
