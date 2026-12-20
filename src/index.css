@@ -186,6 +186,8 @@ textarea {
 .goal-slider-wrap {
   /* The thumb's width in every browser, which the ▼ marker's position allows for. */
   --goal-thumb: 28px;
+  /* The track's width as 100cqw, which the ▼ marker's transform moves it along. */
+  container-type: inline-size;
   position: relative;
   display: flex;
   min-height: 34px;
@@ -234,12 +236,26 @@ textarea {
   top: 50%;
   z-index: 1;
   display: grid;
+  /* At the thumb's centre at the start: GoalSlider's transform moves it along the track. */
+  left: calc(var(--goal-thumb) / 2);
   width: 44px;
   height: 44px;
-  transform: translate(-50%, -50%);
   place-items: center;
   color: var(--color-tint);
   filter: drop-shadow(0 1px 3px var(--color-shadow));
+}
+
+/* A marker that has gone, fading out (off the slider's end, or where it is), and not tappable. */
+.goal-slider-marker-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A ▼ appearing fades in, where it is or as it springs in from the end. */
+@starting-style {
+  .goal-slider-marker {
+    opacity: 0;
+  }
 }
 
 /* The "Use my trend instead" switch: a native checkbox drawn as an iOS switch, its knob white in both schemes. */

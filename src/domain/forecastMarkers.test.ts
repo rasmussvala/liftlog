@@ -28,14 +28,14 @@ describe('tapping a forecast marker', () => {
   ]
   const open = ({ entries, goalKg, months, trainingLevel, useTrend }: (typeof startingGoals)[number]) => {
     const draft = openGoalDraft(undefined, entries, '2026-12-20')!
-    const goalDate = editGoalDraft(draft, { months, today: '2026-12-20' }).goal.goalDate
+    const goalDate = editGoalDraft(draft, { months }, entries, '2026-12-20').goal.goalDate
     return { draft: { ...draft, goal: { ...draft.goal, goalKg, goalDate, trainingLevel, useTrend } }, entries }
   }
   const viewOf = (goalToView: Goal, entries: readonly Entry[]) => goalView(goalToView, entries, '2026-12-20')!
 
   it('settles the Squat in one tap on the weight marker: 112.5 kg by June 2027', () => {
     const { draft, entries } = open({ entries: squat, goalKg: 100, months: 6, trainingLevel: 'intermediate', useTrend: true })
-    const tapped = editGoalDraft(draft, { goalKg: viewOf(draft.goal, entries).forecast.reachedKg! })
+    const tapped = editGoalDraft(draft, { goalKg: viewOf(draft.goal, entries).forecast.reachedKg! }, entries, '2026-12-20')
     expect(tapped.goal.goalKg).toBe(112.5)
     expect(viewOf(tapped.goal, entries).forecast.differs).toBe(false)
   })
@@ -43,7 +43,7 @@ describe('tapping a forecast marker', () => {
   it('settles the Squat in one tap on the date marker: 100 kg by March 2027', () => {
     const { draft, entries } = open({ entries: squat, goalKg: 100, months: 6, trainingLevel: 'intermediate', useTrend: true })
     const months = viewOf(draft.goal, entries).forecast.monthsToGoal!
-    const tapped = editGoalDraft(draft, { months, today: '2026-12-20' })
+    const tapped = editGoalDraft(draft, { months }, entries, '2026-12-20')
     expect(viewOf(tapped.goal, entries).forecast.differs).toBe(false)
   })
 
@@ -54,7 +54,7 @@ describe('tapping a forecast marker', () => {
     const { draft, entries } = open(start)
     const { kg } = markersOf(draft, entries).markers
     if (kg === undefined) return
-    const tapped = editGoalDraft(draft, { goalKg: kg })
+    const tapped = editGoalDraft(draft, { goalKg: kg }, entries, '2026-12-20')
     expect(markersOf(tapped, entries).differs).toBe(false)
   })
 
@@ -62,7 +62,7 @@ describe('tapping a forecast marker', () => {
     const { draft, entries } = open(start)
     const { months } = markersOf(draft, entries).markers
     if (months === undefined) return
-    const tapped = editGoalDraft(draft, { months, today: '2026-12-20' })
+    const tapped = editGoalDraft(draft, { months }, entries, '2026-12-20')
     expect(markersOf(tapped, entries).differs).toBe(false)
   })
 
@@ -72,7 +72,7 @@ describe('tapping a forecast marker', () => {
       const { markers, reachedKg } = markersOf(draft, entries)
       expect(reachedKg).toBeGreaterThan(200)
       expect(markers.kg).toBeUndefined()
-      const tapped = editGoalDraft(draft, { months: markers.months!, today: '2026-12-20' })
+      const tapped = editGoalDraft(draft, { months: markers.months! }, entries, '2026-12-20')
       expect(markersOf(tapped, entries).differs).toBe(false)
     })
 
@@ -89,12 +89,12 @@ describe('tapping a forecast marker', () => {
     it('keeps the slider and the forecast on the stretched bounds as the thumb moves back inside', () => {
       const { draft, entries } = open(stretched)
       const opened = { ...draft, opened: draft.goal }
-      const moved = editGoalDraft(opened, { goalKg: 150 })
+      const moved = editGoalDraft(opened, { goalKg: 150 }, entries, '2026-12-20')
       const { sliders, forecast } = goalDraftView(moved, entries, '2026-12-20')!
       expect(sliders.maxKg).toBe(300)
       // 245 kg in 3 months: past the 200 kg a fresh slider would end at, but on this one.
       expect(forecast.markers.kg).toBe(245)
-      const tapped = editGoalDraft(moved, { goalKg: forecast.markers.kg! })
+      const tapped = editGoalDraft(moved, { goalKg: forecast.markers.kg! }, entries, '2026-12-20')
       expect(markersOf(tapped, entries).differs).toBe(false)
     })
   })
@@ -117,7 +117,7 @@ describe('tapping a forecast marker', () => {
 
     it('settles in one tap on the date marker', () => {
       const draft = openGoalDraft(passed, flat, today)!
-      const tapped = editGoalDraft(draft, { months: goalView(passed, flat, today)!.forecast.monthsToGoal!, today })
+      const tapped = editGoalDraft(draft, { months: goalView(passed, flat, today)!.forecast.monthsToGoal! }, flat, today)
       expect(goalView(tapped.goal, flat, today)!.forecast.differs).toBe(false)
     })
   })

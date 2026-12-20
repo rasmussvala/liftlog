@@ -9,13 +9,16 @@ export interface GoalDraft {
   opened: Goal
   // What's picked now. Its start day is the opened one's: goal settings never change it.
   goal: Goal
+  // The furthest the goal date slider's end has reached since the page opened. It only grows, so a heavier goal
+  // stretches the slider and a lighter one doesn't pull it back under the thumb; reopening starts afresh.
+  maxMonths: number
 }
 
 // One change in goal settings: a slider, a Training level chip, the Trend switch, or reset.
 export type GoalDraftEdit =
   | { goalKg: number }
   // The date slider: whole months from today.
-  | { months: number; today: Day }
+  | { months: number }
   | { trainingLevel: TrainingLevel }
   | { useTrend: boolean }
   // Back to the default rate (withDefaultRate), given the Trend, if there is one.
@@ -25,16 +28,21 @@ export type GoalDraftEdit =
 // nor entries: a new Goal needs a start.
 export function openGoalDraft(goal: Goal | undefined, entries: readonly Entry[], today: Day): GoalDraft | undefined {
   const opened = goal ?? newGoal(entries, today)
-  return opened && { opened, goal: opened }
+  return opened && { opened, goal: opened, maxMonths: goalView(opened, entries, today)?.sliders.maxMonths ?? 0 }
 }
 
-// The draft after one edit. The goal date only changes when the date slider moves, so an edit that leaves it alone
-// keeps the stored date, even one already passed.
-export function editGoalDraft(draft: GoalDraft, edit: GoalDraftEdit): GoalDraft {
-  const { goal } = draft
-  if ('months' in edit) return { ...draft, goal: { ...goal, goalDate: addMonths(edit.today, edit.months) } }
-  if ('resetRate' in edit) return { ...draft, goal: withDefaultRate(goal, edit.trend) }
-  return { ...draft, goal: { ...goal, ...edit } }
+// The draft after one edit, on today's entries. The goal date only changes when the date slider moves, so an edit
+// that leaves it alone keeps the stored date, even one already passed.
+export function editGoalDraft(draft: GoalDraft, edit: GoalDraftEdit, entries: readonly Entry[], today: Day): GoalDraft {
+  const goal = edited(draft.goal, edit, today)
+  const grown = goalDraftView({ ...draft, goal }, entries, today)?.sliders.maxMonths
+  return { ...draft, goal, maxMonths: grown ?? draft.maxMonths }
+}
+
+function edited(goal: Goal, edit: GoalDraftEdit, today: Day): Goal {
+  if ('months' in edit) return { ...goal, goalDate: addMonths(today, edit.months) }
+  if ('resetRate' in edit) return withDefaultRate(goal, edit.trend)
+  return { ...goal, ...edit }
 }
 
 // Something differs from what the page opened with, so leaving asks first.
@@ -47,8 +55,9 @@ export function goalDraftChanged({ opened, goal }: GoalDraft): boolean {
   )
 }
 
-// What goal settings show for the draft: goalView, with the goal weight slider kept on the bounds it opened with, so
-// its ends and the Forecast's markers never move under the thumb. Undefined with no entries.
+// What goal settings show for the draft: goalView, with the goal weight slider kept on the bounds it opened with and
+// the date slider's end never short of how far it has grown, so neither moves back under its thumb. Undefined with no
+// entries.
 export function goalDraftView(draft: GoalDraft, entries: readonly Entry[], today: Day): GoalView | undefined {
-  return goalView(draft.goal, entries, today, draft.opened.goalKg)
+  return goalView(draft.goal, entries, today, { kg: draft.opened.goalKg, maxMonths: draft.maxMonths })
 }
