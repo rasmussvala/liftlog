@@ -228,7 +228,7 @@ textarea {
   outline-offset: 7px;
 }
 
-/* A ▼ at the Forecast on a goal settings slider: a 44px tap target centred on the track. */
+/* The Forecast marker (a filled, flipped Triangle) on a goal settings slider: a 44px tap target centred on the track. */
 .goal-slider-marker {
   position: absolute;
   top: 50%;
@@ -239,9 +239,7 @@ textarea {
   transform: translate(-50%, -50%);
   place-items: center;
   color: var(--color-tint);
-  font-size: var(--text-headline);
-  line-height: 1;
-  text-shadow: 0 1px 3px var(--color-shadow);
+  filter: drop-shadow(0 1px 3px var(--color-shadow));
 }
 
 /* The "Use my trend instead" switch: a native checkbox drawn as an iOS switch, its knob white in both schemes. */

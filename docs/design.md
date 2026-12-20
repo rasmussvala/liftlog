@@ -74,6 +74,7 @@ Icons come only from [Lucide](https://lucide.dev) (`lucide-react`). SF Symbols a
 
 - Size icons 24–28px, inside a tap target of at least 44px (`size-11`).
 - Stroke width 1.75 for outline icons such as the Settings gear (26px), 2.25 for the + on a filled button (28px).
+- Icons are outlines, with one exception: the Forecast marker on goal settings' sliders is `Triangle`, filled and rotated to point down (24px, in tint). An outline triangle is too faint to find on the track.
 - Icons inherit `currentColor`, so colour them with a text token (`text-tint`, `text-on-tint`).
 - Mark them `aria-hidden` and put an `aria-label` on the button.
 

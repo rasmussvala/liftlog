@@ -1,7 +1,9 @@
+import { Triangle } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 // One of goal settings' sliders: a heading with the value, the slider, its two ends under it and an optional note.
-// A ▼ marker can sit above the track at the Forecast; tapping it moves the slider there.
+// A marker (Lucide's Triangle, filled and pointing down: a ▼) can sit above the track at the Forecast; tapping it
+// moves the slider there.
 export function GoalSlider({
   id,
   label,
@@ -55,7 +57,7 @@ export function GoalSlider({
             style={{ left: `calc(var(--goal-thumb) / 2 + (100% - var(--goal-thumb)) * ${share})` }}
             className="goal-slider-marker"
           >
-            ▼
+            <Triangle aria-hidden size={24} strokeWidth={1.75} fill="currentColor" className="rotate-180" />
           </button>
         )}
       </div>
