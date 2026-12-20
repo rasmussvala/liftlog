@@ -1,6 +1,10 @@
 // Display formatting for screens. Today's date comes from the local clock here, never from domain/.
 import type { Day, RepsProblem, WeightProblem } from '../../domain/entry'
 import { dayNumber } from '../../domain/day'
+import type { TrainingLevel } from '../../domain/goal'
+
+// A Training level's name, as its chip and goal settings' notes show it.
+export const TRAINING_LEVEL_LABELS: Record<TrainingLevel, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' }
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 

@@ -68,6 +68,8 @@ A bottom sheet ("How the forecast works") rises 28px into place over 280ms on `e
 
 Home's goal rings draw in from empty over 500ms on `ease-drawer`, the Goals meter's timing, staggered 50ms per row when Home first opens. A reached goal's check fades and scales in (200ms, ease-out) as the fill finishes. A changed Goal eases the ring from where it is. Under reduced motion the rings are simply there.
 
+Goal settings' date slider only grows its end while the page is open; reopening starts afresh. When the end grows, the thumb and ▼ marker spring to their new places, and a ▼ springs along its track when the Forecast moves (`useSpring`, 0.25s response, settling in about 300ms: quicker than the chart's 0.35s, as they move on every step of a drag). When the Forecast passes a slider's end (out of reach), its ▼ springs off the end while fading out over 250ms (plain ease-out, so the slide stays visible), and springs back in from the end while fading in when it returns. Any other ▼ that appears starts in place. The ▼ moves with a transform, never `left`. Under reduced motion the thumb and ▼ jump, and a ▼ leaving or returning fades where it is.
+
 Pressables scale to 0.97 the moment a finger touches down and ease back over 150ms: use `press` from `src/adapters/ui/press.ts`.
 
 ## Icons

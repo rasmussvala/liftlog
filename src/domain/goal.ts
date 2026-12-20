@@ -28,7 +28,7 @@ const DEFAULT_GAIN = 0.15
 const DEFAULT_MONTHS = 6
 // The goal weight slider never starts below one step, so a light lift (a weighted pull-up) gets a light goal.
 const MIN_GOAL_KG = GOAL_STEP_KG
-// The goal date slider reaches at least this far, in whole years past the Forecast: 10 years when it's out of reach.
+// The goal date slider reaches at least this far, and in whole years past the Forecast.
 const MIN_SLIDER_MONTHS = 24
 
 export interface GoalView {
@@ -81,10 +81,15 @@ export function validateGoal(goal: Goal): GoalProblem | undefined {
   if (typeof useTrend !== 'boolean') return 'bad-use-trend'
 }
 
+// What goal settings' sliders must reach besides the Goal's own: the goal weight the page opened with, and the
+// furthest the date slider's end has grown, so neither slider's ends move back under its thumb (see goalDraftView).
+export interface SliderReach {
+  kg?: number
+  maxMonths?: number
+}
+
 // What the Goals tab and goal settings show for a Goal. Undefined with no entries. Entries may come in any order.
-// `openedKg` is another goal weight the goal weight slider must reach: the one goal settings opened with, so its
-// bounds stay put as the thumb moves (see goalDraftView).
-export function goalView(goal: Goal, entries: readonly Entry[], today: Day, openedKg = goal.goalKg): GoalView | undefined {
+export function goalView(goal: Goal, entries: readonly Entry[], today: Day, reach: SliderReach = {}): GoalView | undefined {
   const points = entries
     .toSorted((a, b) => a.day.localeCompare(b.day))
     .map((entry) => ({ day: entry.day, estimated1RM: estimate1RM(entry.weightKg, entry.reps) }))
@@ -94,7 +99,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day, open
   const current = latest.estimated1RM
   const { share, reached } = goalProgress(goal.goalKg, current)
   const months = Math.max(1, monthsBetween(today, goal.goalDate))
-  const weightBounds = reaching(reaching(goalWeightBounds(current), goal.goalKg), openedKg)
+  const weightBounds = reaching(reaching(goalWeightBounds(current), goal.goalKg), reach.kg ?? goal.goalKg)
   const dateBeforeToday = goal.goalDate < today
   const forecast = goalForecast(goal, entries, today, {
     current,
@@ -103,10 +108,12 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day, open
     ...weightBounds,
     stepKg: GOAL_STEP_KG,
   })
-  // Depends on the goal weight and the rate, not the goal date, so it stays put as the date slider's thumb moves.
-  // Never past 10 years, even for a goal date further out (an imported one): its thumb then sits at the end.
+  // Depends on the goal weight and the rate, not the goal date, so it stays put as the date slider's thumb moves. Out
+  // of reach it runs the Forecast's whole horizon. Never past that, even for a goal date further out (an imported
+  // one): its thumb then sits at the end.
   const forecastMonth = reached ? 0 : (forecast.monthsToGoal ?? FORECAST_MAX_MONTHS)
-  const maxMonths = Math.min(FORECAST_MAX_MONTHS, wholeYears(Math.max(MIN_SLIDER_MONTHS, forecastMonth, months)))
+  const ownMaxMonths = Math.min(FORECAST_MAX_MONTHS, wholeYears(Math.max(MIN_SLIDER_MONTHS, forecastMonth, months)))
+  const maxMonths = Math.max(ownMaxMonths, reach.maxMonths ?? 0)
   return {
     start,
     current,

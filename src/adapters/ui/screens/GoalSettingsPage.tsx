@@ -4,11 +4,12 @@ import { removeGoal, saveGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
 import { addMonths } from '../../../domain/day'
-import { GOAL_STEP_KG, type Goal } from '../../../domain/goal'
+import { FORECAST_MAX_MONTHS } from '../../../domain/forecast'
+import { GOAL_STEP_KG, type Goal, type GoalView } from '../../../domain/goal'
 import { editGoalDraft, goalDraftChanged, goalDraftView, openGoalDraft, type GoalDraftEdit } from '../../../domain/goalDraft'
 import { CoverPage } from '../CoverPage'
 import { ForecastInfoButton } from '../ForecastInfo'
-import { countLabel, formatWeight, monthYearLabel } from '../format'
+import { countLabel, formatWeight, monthYearLabel, TRAINING_LEVEL_LABELS } from '../format'
 import { GoalSlider } from '../GoalSlider'
 import { press } from '../press'
 import { RemoveGoalButton } from '../RemoveGoalButton'
@@ -26,19 +27,25 @@ interface GoalSettingsPageProps {
 }
 
 // Set or edit a Goal on a CoverPage: the goal weight and goal date sliders with ▼ markers at the Forecast, the
-// Training level picker, a note when the goal differs from the Forecast, and Remove goal when editing. The Forecast
-// follows the draft live. Done saves; Back leaves, asking first only if something changed.
+// Training level picker, a note when the goal differs from the Forecast or is out of its reach, and Remove goal when
+// editing. The Forecast follows the draft live. Done saves; Back leaves, asking first only if something changed.
 export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onClosed }: GoalSettingsPageProps) {
   // The draft only opens undefined with no entries, which this page never has.
   const [draft, setDraft] = useState(() => openGoalDraft(goal, entries, today)!)
-  const edit = (change: GoalDraftEdit) => setDraft((current) => editGoalDraft(current, change))
+  const edit = (change: GoalDraftEdit) => setDraft((current) => editGoalDraft(current, change, entries, today))
   const { goalKg, goalDate, trainingLevel } = draft.goal
-  // The goal weight slider keeps the bounds it opened with. The date slider's end follows the goal weight and rate,
-  // not the date, so it stays put as its own thumb moves.
-  const { sliders, forecast } = goalDraftView(draft, entries, today)!
+  // The goal weight slider keeps the bounds it opened with, and the date slider's end only grows while the page is
+  // open. That end follows the goal weight and rate, not the date, so it stays put as its own thumb moves.
+  const view = goalDraftView(draft, entries, today)!
+  const { sliders, forecast } = view
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
   const { kg: forecastKg, months: forecastMonths } = forecast.markers
+  const forecastNote = forecast.outOfReach
+    ? outOfReachNote(goalKg, goalDate, view)
+    : forecast.differs
+      ? 'Your goal differs from the forecast. Tap a ▼ to match it.'
+      : undefined
 
   // On failure the page stays open, so nothing picked is lost.
   const run = async (action: () => Promise<unknown>, failure: string) => {
@@ -97,9 +104,11 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
           value={goalKg}
           onChange={(kg) => edit({ goalKg: kg })}
           marker={
-            forecastKg === undefined
-              ? undefined
-              : { value: forecastKg, label: `Set the goal to ${formatWeight(forecastKg)} kg, the forecast` }
+            forecast.pastEnd.kg
+              ? 'past-end'
+              : forecastKg === undefined
+                ? undefined
+                : { value: forecastKg, label: `Set the goal to ${formatWeight(forecastKg)} kg, the forecast` }
           }
         />
         <GoalSlider
@@ -115,16 +124,18 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
           }}
           value={sliders.months}
           valueText={`${monthYearLabel(goalDate)}${sliders.dateBeforeToday ? ', goal date passed' : ''}`}
-          onChange={(months) => edit({ months, today })}
+          onChange={(months) => edit({ months })}
           // The thumb can't sit before today, so until it moves the stored date shows, marked as passed.
           note={sliders.dateBeforeToday ? 'Goal date passed. Move the slider to pick a new one.' : undefined}
           marker={
-            forecastMonths === undefined
-              ? undefined
-              : {
-                  value: forecastMonths,
-                  label: `Set the goal date to ${monthYearLabel(addMonths(today, forecastMonths))}, the forecast`,
-                }
+            forecast.pastEnd.months
+              ? 'past-end'
+              : forecastMonths === undefined
+                ? undefined
+                : {
+                    value: forecastMonths,
+                    label: `Set the goal date to ${monthYearLabel(addMonths(today, forecastMonths))}, the forecast`,
+                  }
           }
         />
 
@@ -141,10 +152,10 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
           How the forecast works
         </ForecastInfoButton>
 
-        {forecast.differs && (
+        {forecastNote && (
           <div role="status" className="mt-4 flex gap-3 rounded-control border border-separator bg-surface-raised p-4">
             <AlertTriangle size={24} strokeWidth={1.75} className="shrink-0 text-label-secondary" aria-hidden />
-            <p className="text-subhead">Your goal differs from the forecast. Tap a ▼ to match it.</p>
+            <p className="text-subhead">{forecastNote}</p>
           </div>
         )}
 
@@ -152,4 +163,19 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
       </section>
     </CoverPage>
   )
+}
+
+// Out of reach there's no date ▼, so say why and what would get there: the weight ▼, a new goal date when a passed
+// one leaves no weight ▼, or a lighter goal; and the slowest Training level that would reach it, if any does.
+function outOfReachNote(goalKg: number, goalDate: Day, { forecast, sliders }: GoalView): string {
+  const { markers, fasterLevel, usingTrend } = forecast
+  const fix =
+    markers.kg !== undefined
+      ? `Tap the ▼ to aim for ${formatWeight(markers.kg)} kg by ${monthYearLabel(goalDate)}`
+      : sliders.dateBeforeToday
+        ? "Pick a new goal date to see what you'd reach by then"
+        : 'Choose a lighter goal'
+  const level = fasterLevel && TRAINING_LEVEL_LABELS[fasterLevel]
+  const faster = !level ? '' : usingTrend ? `, or switch off your trend and choose ${level}` : `, or choose ${level}`
+  return `At this pace you won't reach ${formatWeight(goalKg)} kg within ${FORECAST_MAX_MONTHS / 12} years. ${fix}${faster}.`
 }

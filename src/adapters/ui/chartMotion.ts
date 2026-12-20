@@ -1,8 +1,8 @@
-// Springs and the one-finger gesture for the progress chart.
+// Springs, for the progress chart and goal settings' sliders, and the progress chart's one-finger gesture.
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { spring, VelocityTracker } from './physics'
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // The physics spring stops within 0.3 of its target, which suits pixels. Days and kg need finer steps,
 // so values spring in hundredths.

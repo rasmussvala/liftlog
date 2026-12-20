@@ -1,10 +1,8 @@
 import { RotateCcw } from 'lucide-react'
 import type { Forecast } from '../../domain/forecast'
 import { TRAINING_LEVELS, type TrainingLevel } from '../../domain/goal'
-import { rateLabel } from './format'
+import { rateLabel, TRAINING_LEVEL_LABELS } from './format'
 import { press } from './press'
-
-const LABELS: Record<TrainingLevel, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' }
 
 // Goal settings' rate picker: the Training level chips, and below them the switch to use the Trend instead (only
 // when there is one). The level stays picked under the switch, so turning it off brings it back. Reset appears once
@@ -54,7 +52,7 @@ export function TrainingLevelPicker({
               onClick={() => onLevel(level)}
               className={`min-h-11 rounded-full border px-3 text-subhead ${selected ? 'border-tint bg-tint/15 text-tint' : 'border-separator text-label-secondary'} ${press}`}
             >
-              {LABELS[level]}
+              {TRAINING_LEVEL_LABELS[level]}
             </button>
           )
         })}
