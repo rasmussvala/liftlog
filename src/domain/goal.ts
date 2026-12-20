@@ -48,9 +48,12 @@ export interface GoalView {
   sliders: {
     minKg: number
     maxKg: number
-    // Whole months from today to the goal date, at least 1: where the date slider's thumb sits.
+    // Whole months from today to the goal date, from 1 to maxMonths: where the date slider's thumb sits.
     months: number
     maxMonths: number
+    // The goal date is before today, so the thumb's 1 month isn't it: goal settings show the stored date, as passed,
+    // until the thumb moves.
+    dateBeforeToday: boolean
   }
   forecast: Forecast
   // The Goals tab's chart: the Plan, the Range and progress since the start.
@@ -94,7 +97,9 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   const weightBounds = goalWeightBounds(current)
   const forecast = goalForecast(goal, entries, today, { current, months, ...weightBounds, stepKg: GOAL_STEP_KG })
   // Depends on the goal weight and the rate, not the goal date, so it stays put as the date slider's thumb moves.
-  const maxMonths = wholeYears(Math.max(MIN_SLIDER_MONTHS, forecast.monthsToGoal ?? FORECAST_MAX_MONTHS, months))
+  // Never past 10 years, even for a goal date further out (an imported one): its thumb then sits at the end.
+  const forecastMonth = reached ? 0 : (forecast.monthsToGoal ?? FORECAST_MAX_MONTHS)
+  const maxMonths = Math.min(FORECAST_MAX_MONTHS, wholeYears(Math.max(MIN_SLIDER_MONTHS, forecastMonth, months)))
   return {
     start,
     current,
@@ -102,7 +107,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
     reached,
     kgToGo: Math.max(0, goal.goalKg - current),
     datePassed: today > goal.goalDate && !reached,
-    sliders: { ...weightBounds, months, maxMonths },
+    sliders: { ...weightBounds, months: Math.min(months, maxMonths), maxMonths, dateBeforeToday: goal.goalDate < today },
     forecast,
     chart: goalChart(goal, start, points, today),
   }

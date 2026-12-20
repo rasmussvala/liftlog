@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { removeGoal, saveGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
-import { withDefaultRate } from '../../../domain/forecast'
 import { addMonths } from '../../../domain/day'
-import { GOAL_STEP_KG, goalView, newGoal, type Goal } from '../../../domain/goal'
+import { GOAL_STEP_KG, goalView, type Goal } from '../../../domain/goal'
+import { editGoalDraft, goalDraftChanged, openGoalDraft, type GoalDraftEdit } from '../../../domain/goalDraft'
 import { CoverPage } from '../CoverPage'
 import { ForecastInfoButton } from '../ForecastInfo'
 import { countLabel, formatWeight, monthYearLabel } from '../format'
@@ -28,32 +28,16 @@ interface GoalSettingsPageProps {
 // Training level picker, a note when the goal differs from the Forecast, and Remove goal when editing. The Forecast
 // follows the draft live. Done saves; Back leaves, asking first only if something changed.
 export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onClosed }: GoalSettingsPageProps) {
-  // What the page opened with. newGoal only gives undefined with no entries, which this page never has.
-  const [initial] = useState(() => goal ?? newGoal(entries, today)!)
-  const [goalKg, setGoalKg] = useState(initial.goalKg)
-  // Kept as the stored date until the date slider moves, so an edit that leaves it alone doesn't shift it.
-  const [goalDate, setGoalDate] = useState(initial.goalDate)
-  const [trainingLevel, setTrainingLevel] = useState(initial.trainingLevel)
-  const [useTrend, setUseTrend] = useState(initial.useTrend)
-  const draft = { ...initial, goalKg, goalDate, trainingLevel, useTrend }
-  const view = goalView(draft, entries, today)!
-  const { sliders, forecast } = view
+  // The draft only opens undefined with no entries, which this page never has.
+  const [draft, setDraft] = useState(() => openGoalDraft(goal, entries, today)!)
+  const edit = (change: GoalDraftEdit) => setDraft((current) => editGoalDraft(current, change))
+  const { goalKg, goalDate, trainingLevel } = draft.goal
+  const { sliders, forecast } = goalView(draft.goal, entries, today)!
   // The goal weight slider's ends depend only on current, so they never move under the thumb. The date slider's end
   // follows the goal weight and rate, not the date, so it stays put as its own thumb moves.
-  const [weight] = useState(() => sliders)
+  const [weightBounds] = useState(() => ({ minKg: sliders.minKg, maxKg: sliders.maxKg }))
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
-  const changed =
-    goalKg !== initial.goalKg ||
-    goalDate !== initial.goalDate ||
-    trainingLevel !== initial.trainingLevel ||
-    useTrend !== initial.useTrend
-  const setMonths = (months: number) => setGoalDate(addMonths(today, months))
-  const reset = () => {
-    const rate = withDefaultRate({ trainingLevel, useTrend }, forecast.trend)
-    setTrainingLevel(rate.trainingLevel)
-    setUseTrend(rate.useTrend)
-  }
   const forecastKg = forecast.reachedKg !== goalKg ? forecast.reachedKg : undefined
   // Markers only where the Forecast differs. The date slider always reaches the forecast month.
   const forecastMonths = forecast.monthsToGoal !== sliders.months ? forecast.monthsToGoal : undefined
@@ -72,13 +56,13 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
     }
   }
   const done = () => {
-    const { goalKg, goalDate, trainingLevel, useTrend } = draft
+    const { goalKg, goalDate, trainingLevel, useTrend } = draft.goal
     void run(() => saveGoal(store, exerciseId, { goalKg, goalDate, trainingLevel, useTrend }, today), 'Saving the goal failed')
   }
   const back = () => {
     if (busy || closing) return
     // The browser's own confirm(): on iPhone it's a real iOS alert.
-    if (changed && !window.confirm('Discard changes?')) return
+    if (goalDraftChanged(draft) && !window.confirm('Discard changes?')) return
     setClosing(true)
   }
   const remove = () => {
@@ -89,7 +73,7 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
   const header = (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-1">
       <button onClick={back} className={`flex min-h-11 items-center justify-self-start text-body text-tint ${press}`}>
-        <ChevronLeft size={24} aria-hidden />
+        <ChevronLeft size={24} strokeWidth={1.75} aria-hidden />
         <span>Back</span>
       </button>
       <h2 id="goal-settings-title" className="text-headline">
@@ -108,15 +92,15 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
           id="goal-weight"
           label="My strength goal"
           valueLabel={`${formatWeight(goalKg)} kg`}
-          range={{
-            min: weight.minKg,
-            max: weight.maxKg,
+          bounds={{
+            min: weightBounds.minKg,
+            max: weightBounds.maxKg,
             step: GOAL_STEP_KG,
-            minLabel: `${formatWeight(weight.minKg)} kg`,
-            maxLabel: `${formatWeight(weight.maxKg)} kg`,
+            minLabel: `${formatWeight(weightBounds.minKg)} kg`,
+            maxLabel: `${formatWeight(weightBounds.maxKg)} kg`,
           }}
           value={goalKg}
-          onChange={setGoalKg}
+          onChange={(kg) => edit({ goalKg: kg })}
           marker={
             forecastKg === undefined
               ? undefined
@@ -127,7 +111,7 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
           id="goal-date"
           label="I want to get there by"
           valueLabel={monthYearLabel(goalDate)}
-          range={{
+          bounds={{
             min: 1,
             max: sliders.maxMonths,
             step: 1,
@@ -135,8 +119,10 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
             maxLabel: countLabel(sliders.maxMonths / 12, 'year'),
           }}
           value={sliders.months}
-          valueText={monthYearLabel(goalDate)}
-          onChange={setMonths}
+          valueText={`${monthYearLabel(goalDate)}${sliders.dateBeforeToday ? ', goal date passed' : ''}`}
+          onChange={(months) => edit({ months, today })}
+          // The thumb can't sit before today, so until it moves the stored date shows, marked as passed.
+          note={sliders.dateBeforeToday ? 'Goal date passed. Move the slider to pick a new one.' : undefined}
           marker={
             forecastMonths === undefined
               ? undefined
@@ -150,19 +136,19 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
         <TrainingLevelPicker
           trainingLevel={trainingLevel}
           forecast={forecast}
-          onLevel={setTrainingLevel}
-          onUseTrend={setUseTrend}
-          onReset={reset}
+          onLevel={(level) => edit({ trainingLevel: level })}
+          onUseTrend={(useTrend) => edit({ useTrend })}
+          onReset={() => edit({ resetRate: true, trend: forecast.trend })}
         />
 
         <ForecastInfoButton className={`mt-4 flex min-h-11 items-center gap-2 text-subhead text-tint ${press}`}>
-          <Info size={18} aria-hidden />
+          <Info size={24} strokeWidth={1.75} aria-hidden />
           How the forecast works
         </ForecastInfoButton>
 
         {forecast.differs && (
           <div role="status" className="mt-4 flex gap-3 rounded-control border border-separator bg-surface-raised p-4">
-            <AlertTriangle size={21} className="mt-0.5 shrink-0 text-label-secondary" aria-hidden />
+            <AlertTriangle size={24} strokeWidth={1.75} className="shrink-0 text-label-secondary" aria-hidden />
             <p className="text-subhead">Your goal differs from the forecast. Tap a ▼ to match it.</p>
           </div>
         )}

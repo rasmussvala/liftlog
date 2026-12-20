@@ -31,7 +31,7 @@ export function ExerciseScreen({
 }) {
   const today = localToday()
   const log = useLiveQuery(() => exerciseLog(store, id), [store, id])
-  const goal = useLiveQuery(() => exerciseGoal(store, id, today), [store, id, today])
+  const goalResult = useLiveQuery(() => exerciseGoal(store, id, today), [store, id, today])
   // How the entry page opened, while it's open: Log entry starts on today, a history row locks its day.
   const [entryPage, setEntryPage] = useState<{ day: Day; dayLocked: boolean }>()
   const [goalPageOpen, setGoalPageOpen] = useState(false)
@@ -53,6 +53,8 @@ export function ExerciseScreen({
 
   const found = log && log !== 'not-found' ? log : undefined
   const entries = found?.entries.map((item) => item.entry) ?? []
+  // The exercise's Goal or 'no-goal', once loaded.
+  const goal = goalResult && goalResult !== 'not-found' ? goalResult : undefined
 
   return (
     <>
@@ -88,9 +90,14 @@ export function ExerciseScreen({
                 <TargetsList entries={entries} weightStepKg={weightStepKg} />
               )
             ) : found.entries.length === 0 ? (
-              <EmptyTab>Log your first set, then set a goal to work towards.</EmptyTab>
+              // With no entries left a Goal is kept, but there's nothing to measure it against.
+              <EmptyTab>
+                {goal && goal !== 'no-goal'
+                  ? 'Log a set to see how close you are to your goal.'
+                  : 'Log your first set, then set a goal to work towards.'}
+              </EmptyTab>
             ) : (
-              goal && goal !== 'not-found' && <GoalsTab exerciseGoal={goal} today={today} onEdit={() => setGoalPageOpen(true)} />
+              goal && <GoalsTab exerciseGoal={goal} today={today} onEdit={() => setGoalPageOpen(true)} />
             )}
           </ExerciseTabs>
         )}
@@ -112,7 +119,7 @@ export function ExerciseScreen({
           }}
         />
       )}
-      {found && goalPageOpen && goal && goal !== 'not-found' && (
+      {found && goalPageOpen && goal && (
         <GoalSettingsPage
           store={store}
           exerciseId={found.exercise.id}

@@ -27,9 +27,11 @@ export interface Forecast {
   kgPerMonth: number
   // The Estimated 1RM reached by the goal date, in goal weight steps and within the goal weight slider.
   reachedKg: number | undefined
-  // Whole months from today until the goal weight is reached, at least 1. Undefined when it isn't within 10 years.
+  // Whole months from today until the goal weight is reached, at least 1. Undefined when it isn't within 10 years,
+  // or when current is already at the goal weight: then any goal date will do.
   monthsToGoal: number | undefined
-  // The goal weight or the goal date isn't where the Forecast puts it. A month out of reach doesn't count.
+  // The goal weight or the goal date isn't where the Forecast puts it. A month that's out of reach, or not needed
+  // because the goal weight is reached, doesn't count.
   differs: boolean
   // The Training level and switch are as withDefaultRate sets them, so there's nothing to reset.
   isDefaultRate: boolean
@@ -54,7 +56,7 @@ export function goalForecast(goal: Goal, entries: readonly Entry[], today: Day, 
   const reached = Math.round((current + gainAfter(months, kgPerMonth)) / stepKg) * stepKg
   const reachedKg = kgPerMonth > 0 ? Math.min(maxKg, Math.max(minKg, reached)) : undefined
   const toGoal = Math.max(1, Math.ceil(monthsToGain(goal.goalKg - current, kgPerMonth)))
-  const monthsToGoal = toGoal <= FORECAST_MAX_MONTHS ? toGoal : undefined
+  const monthsToGoal = current < goal.goalKg && toGoal <= FORECAST_MAX_MONTHS ? toGoal : undefined
   const differs =
     (reachedKg !== undefined && reachedKg !== goal.goalKg) || (monthsToGoal !== undefined && monthsToGoal !== months)
   return { trend, usingTrend, kgPerMonth, reachedKg, monthsToGoal, differs, isDefaultRate: isDefault(goal, trend) }
