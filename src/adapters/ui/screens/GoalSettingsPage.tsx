@@ -1,5 +1,5 @@
 import { AlertTriangle, ChevronLeft, Info } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { removeGoal, saveGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
@@ -166,8 +166,9 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
 }
 
 // Out of reach there's no date ▼, so say why and what would get there: the weight ▼, a new goal date when a passed
-// one leaves no weight ▼, or a lighter goal; and the slowest Training level that would reach it, if any does.
-function outOfReachNote(goalKg: number, goalDate: Day, { forecast, sliders }: GoalView): string {
+// one leaves no weight ▼, or a lighter goal; and the slowest Training level that would reach it, if any does, in bold
+// so it stands out.
+function outOfReachNote(goalKg: number, goalDate: Day, { forecast, sliders }: GoalView): ReactNode {
   const { markers, fasterLevel, usingTrend } = forecast
   const fix =
     markers.kg !== undefined
@@ -175,7 +176,12 @@ function outOfReachNote(goalKg: number, goalDate: Day, { forecast, sliders }: Go
       : sliders.dateBeforeToday
         ? "Pick a new goal date to see what you'd reach by then"
         : 'Choose a lighter goal'
-  const level = fasterLevel && TRAINING_LEVEL_LABELS[fasterLevel]
-  const faster = !level ? '' : usingTrend ? `, or switch off your trend and choose ${level}` : `, or choose ${level}`
-  return `At this pace you won't reach ${formatWeight(goalKg)} kg within ${FORECAST_MAX_MONTHS / 12} years. ${fix}${faster}.`
+  const level = fasterLevel && <strong>{TRAINING_LEVEL_LABELS[fasterLevel]}</strong>
+  const faster = !level ? null : usingTrend ? <>, or switch off your trend and choose {level}</> : <>, or choose {level}</>
+  return (
+    <>
+      At this pace you won't reach {formatWeight(goalKg)} kg within {FORECAST_MAX_MONTHS / 12} years. {fix}
+      {faster}.
+    </>
+  )
 }
