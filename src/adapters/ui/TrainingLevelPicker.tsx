@@ -1,7 +1,7 @@
 import { RotateCcw } from 'lucide-react'
 import type { Forecast } from '../../domain/forecast'
 import { TRAINING_LEVELS, type TrainingLevel } from '../../domain/goal'
-import { formatWeight } from './format'
+import { rateLabel } from './format'
 import { press } from './press'
 
 const LABELS: Record<TrainingLevel, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' }
@@ -76,7 +76,7 @@ export function TrainingLevelPicker({
       )}
       {kgPerMonth > 0 && (
         <p className="mt-2 text-footnote text-label-secondary">
-          About +{formatWeight(Math.round(kgPerMonth * 10) / 10)} kg a month now, slowing over time.
+          {rateLabel(kgPerMonth)} now, slowing over time.
         </p>
       )}
     </>

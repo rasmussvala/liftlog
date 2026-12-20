@@ -26,8 +26,8 @@ const GOAL_LIMIT_KG = 3000
 // A new Goal aims this share above the current Estimated 1RM, this many months from today.
 const DEFAULT_GAIN = 0.15
 const DEFAULT_MONTHS = 6
-// The goal weight slider never starts below this.
-const MIN_GOAL_KG = 20
+// The goal weight slider never starts below one step, so a light lift (a weighted pull-up) gets a light goal.
+const MIN_GOAL_KG = GOAL_STEP_KG
 // The goal date slider reaches at least this far, in whole years past the Forecast: 10 years when it's out of reach.
 const MIN_SLIDER_MONTHS = 24
 
@@ -44,7 +44,8 @@ export interface GoalView {
   kgToGo: number
   // Today is after the goal date and the goal isn't reached.
   datePassed: boolean
-  // Goal settings' sliders. The goal weight's bounds depend only on current, so they stay put as the thumb moves.
+  // Goal settings' sliders. The goal weight's bounds depend on current, stretched to reach a goal weight outside them
+  // (one a Backup brought, or set before a heavier or lighter entry), so they stay put as the thumb moves.
   sliders: {
     minKg: number
     maxKg: number
@@ -93,7 +94,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   // How much of the goal weight I lift now, not how far I've come since the start: 80 of 100 kg is 80%.
   const share = reached ? 1 : clamp(current / goal.goalKg, 0, 1)
   const months = Math.max(1, monthsBetween(today, goal.goalDate))
-  const weightBounds = goalWeightBounds(current)
+  const weightBounds = goalWeightBounds(current, goal.goalKg)
   const dateBeforeToday = goal.goalDate < today
   const forecast = goalForecast(goal, entries, today, {
     current,
@@ -138,10 +139,12 @@ export function newGoal(entries: readonly Entry[], today: Day): Goal | undefined
   return withDefaultRate(goal, trendKgPerMonth(entries, today))
 }
 
-// The goal weight slider: from current rounded down (at least 20 kg) to 100 kg above that, or twice current if higher.
-function goalWeightBounds(current: number) {
+// The goal weight slider: from current rounded down (at least 2.5 kg) to 100 kg above that, or twice current if higher.
+// A goal weight outside that stretches it, so the thumb sits on the goal weight and touching it doesn't lose it.
+function goalWeightBounds(current: number, goalKg?: number) {
   const minKg = Math.max(MIN_GOAL_KG, roundDown(current))
-  return { minKg, maxKg: Math.max(minKg + 100, roundUp(current * 2)) }
+  const maxKg = Math.max(minKg + 100, roundUp(current * 2))
+  return goalKg === undefined ? { minKg, maxKg } : { minKg: Math.min(minKg, goalKg), maxKg: Math.max(maxKg, goalKg) }
 }
 
 const isStep = (kg: number) => Number.isInteger(kg / GOAL_STEP_KG)

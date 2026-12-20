@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Day } from '../../domain/entry'
 import type { GoalChart as GoalChartModel } from '../../domain/goalChart'
-import { dayLabel, formatEstimate, formatWeight, shortMonthYearLabel } from './format'
+import { dayLabel, formatAxisWeight, formatEstimate, formatWeight, shortMonthYearLabel } from './format'
 
 // Drawing size in SVG units. The SVG scales to the card's width. The plot's left edge moves right to fit the widest
 // kg label (see useLabelRoom), never left of MIN_LEFT.
@@ -24,7 +24,7 @@ const DATE_WIDTH = 60
 export function GoalChart({ chart, goalKg, goalDate, today }: { chart: GoalChartModel; goalKg: number; goalDate: Day; today: Day }) {
   const clip = useId()
   const { start, end, lo, hi, ticks, plan, range, progress } = chart
-  const labels = ticks.map(formatWeight)
+  const labels = ticks.map(formatAxisWeight)
   const [labelGroup, left] = useLabelRoom(labels)
   const width = RIGHT - left
   const x = (day: number) => left + ((day - start) / (end - start)) * width

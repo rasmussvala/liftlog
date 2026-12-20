@@ -40,12 +40,7 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
   const [closing, setClosing] = useState(false)
   // Markers only while the goal differs from the Forecast: one tap on either makes it match, and both go. The date
   // slider always reaches the forecast month.
-  const forecastKg = forecast.differs && forecast.reachedKg !== goalKg ? forecast.reachedKg : undefined
-  // A passed date's thumb sits at 1 month without being it, so its marker shows even there.
-  const forecastMonths =
-    forecast.differs && (forecast.monthsToGoal !== sliders.months || sliders.dateBeforeToday)
-      ? forecast.monthsToGoal
-      : undefined
+  const { kg: forecastKg, months: forecastMonths } = forecast.markers
 
   // On failure the page stays open, so nothing picked is lost.
   const run = async (action: () => Promise<unknown>, failure: string) => {

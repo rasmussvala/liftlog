@@ -61,6 +61,15 @@ export const formatWeight = (kg: number) => String(Math.round(kg * 100) / 100)
 // Estimated 1RM, rounded to one decimal.
 export const formatEstimate = (kg: number) => kg.toFixed(1)
 
+// A chart axis label: one decimal at most, as formatEstimate rounds, without trailing zeros: 46.7, 102.5, 100.
+export const formatAxisWeight = (kg: number) => String(Math.round(kg * 10) / 10)
+
+// The Forecast's rate now: "About +0.8 kg a month". A light lift's rate can round to 0, which would read as none.
+export function rateLabel(kgPerMonth: number): string {
+  const rounded = Math.round(kgPerMonth * 10) / 10
+  return rounded > 0 ? `About +${rounded} kg a month` : 'Less than 0.1 kg a month'
+}
+
 // "+2.9" or "−1.3" (a real minus sign, U+2212). `rising` is true only above zero after rounding.
 export function formatChange(change: number): { text: string; rising: boolean } {
   const rounded = Math.round(change * 10) / 10

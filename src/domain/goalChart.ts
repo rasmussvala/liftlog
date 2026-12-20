@@ -36,7 +36,8 @@ export interface GoalChart {
   plan: GoalChartPoint[]
   // The Plan's curve at RANGE.low and RANGE.high of its gain, and where each ends at the goal date.
   range: { low: GoalChartPoint[]; high: GoalChartPoint[]; lowEnd: number; highEnd: number }
-  // The start on the start day, then each entry after it up to today, oldest first. The last one is today's dot.
+  // The start on the start day (or on its entry's day, when that's later), then each entry after it up to today,
+  // oldest first. The last one is today's dot.
   progress: (GoalChartPoint & { day: Day })[]
 }
 
@@ -49,8 +50,10 @@ export function goalChart(
   points: readonly Point[],
   today: Day,
 ): GoalChart {
-  const progress = [{ day: goal.startDay, estimated1RM: start.estimated1RM }]
-    .concat(points.filter((point) => point.day > goal.startDay && point.day <= today))
+  // From the start day, or from the first entry when the Goal was set before any (the start is then that entry).
+  const firstDay = start.day > goal.startDay ? start.day : goal.startDay
+  const progress = [{ day: firstDay, estimated1RM: start.estimated1RM }]
+    .concat(points.filter((point) => point.day > firstDay && point.day <= today))
     .map(({ day, estimated1RM }) => ({ day, dayNumber: dayNumber(day), kg: estimated1RM }))
   const kgs = progress.map((point) => point.kg)
   const startNumber = dayNumber(goal.startDay)

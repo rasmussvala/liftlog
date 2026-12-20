@@ -8,18 +8,22 @@ import { GoalProgress } from '../GoalProgress'
 import { Kg } from '../Kg'
 import { press } from '../press'
 
-// The exercise screen's Goals tab, for an exercise with entries: its Goal, the progress meter and the chart, or a
-// card to set one. Goal settings open over the screen (onEdit), so they're drawn by the exercise screen.
+// The exercise screen's Goals tab: its Goal, the progress meter and the chart, or a card to set one. A Goal whose
+// entries were all deleted is kept and shown, with nothing to measure it against: it can only be removed until a set
+// is logged. Goal settings open over the screen (onEdit), so they're drawn by the exercise screen.
 export function GoalsTab({
   exerciseGoal,
   today,
   onEdit,
+  onRemove,
 }: {
   exerciseGoal: ExerciseGoal | 'no-goal'
   today: Day
   onEdit: () => void
+  // Asks first.
+  onRemove: () => void
 }) {
-  if (exerciseGoal === 'no-goal' || !exerciseGoal.view) {
+  if (exerciseGoal === 'no-goal') {
     return (
       <div className="mx-5 mt-6 rounded-card border border-separator bg-surface p-5">
         <h2 className="text-title">No strength goal</h2>
@@ -33,6 +37,22 @@ export function GoalsTab({
     )
   }
   const { goal, view } = exerciseGoal
+  if (!view) {
+    return (
+      <section aria-label="Your strength goal" className="px-5 pt-5 pb-8">
+        <p className="text-subhead text-label-secondary">Your strength goal</p>
+        <h2 className="mt-1 text-large-title tabular-nums">
+          {formatWeight(goal.goalKg)}
+          <Kg />
+        </h2>
+        <p className="mt-1 text-subhead text-label-secondary">By {shortMonthYearLabel(goal.goalDate)}</p>
+        <p className="mt-6 text-subhead text-label-secondary">Log a set to see how close you are to your goal.</p>
+        <button onClick={onRemove} className={`mt-8 min-h-14 w-full rounded-card bg-surface text-body text-destructive ${press}`}>
+          Remove goal
+        </button>
+      </section>
+    )
+  }
   return (
     <section aria-label="Your strength goal" className="px-5 pt-5 pb-8">
       <div className="mb-4 flex items-start justify-between gap-4">

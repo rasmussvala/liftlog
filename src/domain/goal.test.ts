@@ -90,8 +90,9 @@ describe('goalView sliders', () => {
     expect(goalView(goal(), [entry('2026-12-10', 104)], today)?.sliders).toMatchObject({ minKg: 102.5, maxKg: 210 })
   })
 
-  it('starts the goal weight at 20 kg at the lowest', () => {
-    expect(goalView(goal(), [entry('2026-12-10', 10)], today)?.sliders).toMatchObject({ minKg: 20, maxKg: 120 })
+  it('starts the goal weight at one 2.5 kg step at the lowest', () => {
+    expect(goalView(goal({ goalKg: 12.5 }), [entry('2026-12-10', 10)], today)?.sliders).toMatchObject({ minKg: 10, maxKg: 110 })
+    expect(goalView(goal({ goalKg: 2.5 }), [entry('2026-12-10', 1)], today)?.sliders).toMatchObject({ minKg: 2.5, maxKg: 102.5 })
   })
 
   it('counts whole months from today to the goal date, at least 1, on a slider of at least 2 years', () => {
@@ -150,8 +151,8 @@ describe('newGoal', () => {
     expect(newGoal([entry('2026-12-10', 30)], today)?.goalKg).toBe(35)
   })
 
-  it('stays within the goal weight slider, which starts at 20 kg', () => {
-    expect(newGoal([entry('2026-12-10', 10)], today)?.goalKg).toBe(20)
+  it('stays within the goal weight slider, which starts at 2.5 kg', () => {
+    expect(newGoal([entry('2026-12-10', 1)], today)?.goalKg).toBe(2.5)
   })
 
   it('lands on the last day of a shorter month', () => {

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { exerciseLog, type LogEntry } from '../../../application/entries'
-import { exerciseGoal } from '../../../application/goals'
+import { exerciseGoal, removeGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
 import { estimate1RM, targets } from '../../../domain/progress'
@@ -89,15 +89,20 @@ export function ExerciseScreen({
               ) : (
                 <TargetsList entries={entries} weightStepKg={weightStepKg} />
               )
-            ) : found.entries.length === 0 ? (
-              // With no entries left a Goal is kept, but there's nothing to measure it against.
-              <EmptyTab>
-                {goal && goal !== 'no-goal'
-                  ? 'Log a set to see how close you are to your goal.'
-                  : 'Log your first set, then set a goal to work towards.'}
-              </EmptyTab>
+            ) : found.entries.length === 0 && goal === 'no-goal' ? (
+              <EmptyTab>Log your first set, then set a goal to work towards.</EmptyTab>
             ) : (
-              goal && <GoalsTab exerciseGoal={goal} today={today} onEdit={() => setGoalPageOpen(true)} />
+              goal && (
+                <GoalsTab
+                  exerciseGoal={goal}
+                  today={today}
+                  onEdit={() => setGoalPageOpen(true)}
+                  onRemove={() => {
+                    if (!window.confirm('Remove this goal? You can set a new goal later.')) return
+                    removeGoal(store, found.exercise.id).catch((error) => console.error('Removing the goal failed', error))
+                  }}
+                />
+              )
             )}
           </ExerciseTabs>
         )}
