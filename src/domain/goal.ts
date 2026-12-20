@@ -36,7 +36,7 @@ export interface GoalView {
   start: { day: Day; estimated1RM: number }
   // The latest entry's Estimated 1RM, the one Targets use.
   current: number
-  // How far from the start to the goal, 0–1. It goes down when the latest entry does.
+  // Current as a share of the goal weight, 0–1: 80 of 100 kg is 0.8. It goes down when the latest entry does.
   share: number
   // Current is at or above the goal weight.
   reached: boolean
@@ -94,7 +94,14 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   const share = reached ? 1 : clamp(current / goal.goalKg, 0, 1)
   const months = Math.max(1, monthsBetween(today, goal.goalDate))
   const weightBounds = goalWeightBounds(current)
-  const forecast = goalForecast(goal, entries, today, { current, months, ...weightBounds, stepKg: GOAL_STEP_KG })
+  const dateBeforeToday = goal.goalDate < today
+  const forecast = goalForecast(goal, entries, today, {
+    current,
+    months,
+    dateBeforeToday,
+    ...weightBounds,
+    stepKg: GOAL_STEP_KG,
+  })
   // Depends on the goal weight and the rate, not the goal date, so it stays put as the date slider's thumb moves.
   // Never past 10 years, even for a goal date further out (an imported one): its thumb then sits at the end.
   const forecastMonth = reached ? 0 : (forecast.monthsToGoal ?? FORECAST_MAX_MONTHS)
@@ -106,7 +113,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
     reached,
     kgToGo: Math.max(0, goal.goalKg - current),
     datePassed: today > goal.goalDate && !reached,
-    sliders: { ...weightBounds, months: Math.min(months, maxMonths), maxMonths, dateBeforeToday: goal.goalDate < today },
+    sliders: { ...weightBounds, months: Math.min(months, maxMonths), maxMonths, dateBeforeToday },
     forecast,
     chart: goalChart(goal, start, points, today),
   }

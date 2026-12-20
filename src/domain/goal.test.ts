@@ -284,13 +284,24 @@ describe('goalView forecast', () => {
     expect(view?.forecast.reachedKg).toBeDefined()
   })
 
-  it('matches the forecast when the goal weight and month are both where the Forecast puts them', () => {
+  it('matches the forecast when the goal weight and month are where the Forecast puts them', () => {
     // 3 kg a month for 9 months: 3 × 12 × ln 1.75 ≈ 20 kg, and 20 kg takes the 9th month.
     const view = goalView(goal({ trainingLevel: 'beginner', goalKg: 120, goalDate: '2027-09-19' }), [entry('2026-12-10', 100)], today)
     expect(view?.forecast).toMatchObject({ reachedKg: 120, monthsToGoal: 9, differs: false })
   })
 
-  it('differs from the forecast when the goal weight or date does', () => {
+  it('matches the forecast when only one of the goal weight and month is where the Forecast puts it', () => {
+    const entries = [entry('2026-12-10', 100)]
+    const beginner = { trainingLevel: 'beginner' } as const
+    // Only the weight: 8 months forecast 117.5 kg, though 117.5 kg is reached in month 7.
+    const weightOnly = goalView(goal({ ...beginner, goalKg: 117.5, goalDate: '2027-08-19' }), entries, today)?.forecast
+    expect(weightOnly).toMatchObject({ reachedKg: 117.5, monthsToGoal: 7, differs: false })
+    // Only the month: at 6 kg a month, 202.5 kg is reached in month 1, which forecasts 205 kg.
+    const monthOnly = goalView(goal({ ...beginner, goalKg: 202.5, goalDate: '2027-01-19' }), [entry('2026-12-10', 200)], today)
+    expect(monthOnly?.forecast).toMatchObject({ reachedKg: 205, monthsToGoal: 1, differs: false })
+  })
+
+  it('differs from the forecast when both the goal weight and date do', () => {
     const entries = [entry('2026-12-10', 100)]
     const beginner = { trainingLevel: 'beginner' } as const
     expect(goalView(goal({ ...beginner, goalKg: 122.5, goalDate: '2027-09-19' }), entries, today)?.forecast.differs).toBe(true)

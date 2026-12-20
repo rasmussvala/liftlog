@@ -1,4 +1,4 @@
-# Strength gain rates: research for the goal estimate
+# Strength gain rates: research for the goal Forecast
 
 Researched 2026-12-19. Primary sources only. Numbers marked *(derived)* are my own arithmetic on figures the source reports, such as turning kg per year into kg per month. They are not figures the source itself gives. "Abstract only" means the full text was paywalled or could not be retrieved.
 
@@ -7,10 +7,10 @@ Researched 2026-12-19. Primary sources only. Numbers marked *(derived)* are my o
 - **Novices gain fast, then it flattens.** In 14,690 general-population adults doing 1 session a week, strength rose about 30–50% in year 1 and about 50–60% by year 6, with a practical plateau after 1–2 years [Steele 2023]. Short studies of mostly untrained people (6–12 weeks) average about 14% on max strength [Swinton 2022 preprint]. In RCTs, training adds about 22% over controls [Steele 2022 preprint, on the Polito 2021 dataset].
 - **Trained lifters gain about an order of magnitude slower.** Over 21 weeks, untrained men gained 20.9% and strength athletes 3.9% [Ahtiainen 2003]. Professional rugby players gained 6.5–11.5% over 2 years [Appleby 2012]. Elite weightlifters gained 2.8% on their total over 2 years [Häkkinen 1988].
 - **Competitive powerlifters (drug-tested IPF, n = 9,259):** about 7.5–12.5% in the first year of competing, and only about 12.5–20% above baseline after 10 years [Latella 2024 preprint]. In kg per year, squat and deadlift gain about twice what bench gains: squat 20.2–25.4, deadlift 18.1–21.1, bench 10.5–12.8 [Latella 2022].
-- **The shape is linear-log, not linear.** Two large longitudinal datasets were each best fitted by strength rising with log(time) [Steele 2023; Latella 2024 preprint]. A linear projection over 1–2 years will overshoot.
+- **The shape is linear-log, not linear.** Two large longitudinal datasets were each best fitted by strength rising with log(time) [Steele 2023; Latella 2024 preprint]. A straight-line forecast over 1–2 years will overshoot.
 - **Frequency with volume held equal: the evidence is mixed, and any effect is small and concentrated at 1 → 2 sessions a week.** Older meta-analyses found no effect once volume was equated [Grgic 2018; Ralston 2018]. The newest meta-regression finds a real but diminishing effect: control-adjusted gain of about 12.7% at 1 session a week and 17.3% at 2, with diminishing returns beyond that [Pelland 2026; numbers from the 2024 preprint].
 - **Volume has strong diminishing returns for strength.** Gains stop clearing the smallest detectable effect after about 4–5 sets per week per lift [Pelland 2026 preprint]. One set 2–3 times a week still raised squat and bench 1RM in trained men [Androulakis-Korakakis 2020].
-- **Individual variation is about ±55% of the mean gain (1 SD).** Strength change was 21.1 ± 11.5% in 287 untrained adults [Ahtiainen 2016], and the coefficient of variation for strength change was about 0.55–0.89 [Hubal 2005]. Relative to the mean, the spread is no wider than in controls [Steele 2022 preprint]. So a band proportional to the projected gain is defensible. Today's 0.5×–1.5× is roughly a ±1 SD band (about 68%), not a 90% band.
+- **Individual variation is about ±55% of the mean gain (1 SD).** Strength change was 21.1 ± 11.5% in 287 untrained adults [Ahtiainen 2016], and the coefficient of variation for strength change was about 0.55–0.89 [Hubal 2005]. Relative to the mean, the spread is no wider than in controls [Steele 2022 preprint]. So a Range proportional to the forecast gain is defensible. Today's 0.5×–1.5× is roughly a ±1 SD Range (about 68%), not a 90% one.
 
 ## 1. Rates of 1RM gain by training status
 
@@ -91,7 +91,7 @@ These lifters have usually trained before their first meet, so "first year of co
 - **Swinton 2022 preprint.** The middle half of study-level max-strength results ran from 6.0% to 22.7% around a median of 13.6%. This spread is between studies, not between individuals.
 - **Latella 2020.** Daily gain was 0.15 ± 0.44 kg for men. The SD is about 3× the mean, and it includes meet-day variation and differences in how long people were followed.
 
-## Implications for liftlog's goal estimate
+## Implications for liftlog's goal Forecast
 
 ### What the sources support
 
@@ -122,7 +122,7 @@ For bench and press, consider about half the kg rate of squat and deadlift [Late
 
 Two sources used this functional form: Steele 2023 and Latella 2024. Its practical meaning is that every doubling of training time adds about the same gain. Once there is enough history, fit `b` from the user's own logs.
 
-**(d) Band width.** Keep a multiplicative band around the projected gain. 0.5×–1.5× corresponds to about ±1 SD (about 68%), based on CV ≈ 0.55 [Ahtiainen 2016; Hubal 2005]. For about 80–90% coverage, roughly 0.3×–1.7× (assuming a normal distribution). For the user's own trend, much of the week-to-week scatter in e1RM is test noise, so the band should come from the uncertainty of the fitted trend, not from raw scatter (see Orsatti 2022; Steele 2022 preprint).
+**(d) Range width.** Keep a multiplicative Range around the forecast gain. 0.5×–1.5× corresponds to about ±1 SD (about 68%), based on CV ≈ 0.55 [Ahtiainen 2016; Hubal 2005]. For about 80–90% coverage, roughly 0.3×–1.7× (assuming a normal distribution). For the user's own trend, much of the week-to-week scatter in e1RM is test noise, so the Range should come from the uncertainty of the fitted trend, not from raw scatter (see Orsatti 2022; Steele 2022 preprint).
 
 ## Gaps and caveats
 

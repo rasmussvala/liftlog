@@ -35,7 +35,7 @@ describe('tapping a forecast marker', () => {
     expect(viewOf(tapped.goal, entries).forecast.differs).toBe(false)
   })
 
-  it('settles the Squat in one tap on the date marker: 100 kg by April 2027', () => {
+  it('settles the Squat in one tap on the date marker: 100 kg by March 2027', () => {
     const { draft, entries } = open({ entries: squat, goalKg: 100, months: 6, trainingLevel: 'intermediate', useTrend: true })
     const months = viewOf(draft.goal, entries).forecast.monthsToGoal!
     const tapped = editGoalDraft(draft, { months, today: '2026-12-20' })
@@ -55,5 +55,28 @@ describe('tapping a forecast marker', () => {
     if (monthsToGoal === undefined) return
     const tapped = editGoalDraft(draft, { months: monthsToGoal, today: '2026-12-20' })
     expect(viewOf(tapped.goal, entries).forecast.differs).toBe(false)
+  })
+
+  describe('with a goal date already passed', () => {
+    const today = '2026-12-20'
+    const passed = { goalKg: 120, goalDate: '2026-11-01', startDay: '2026-06-01', trainingLevel: 'beginner', useTrend: false } as const
+
+    it('differs, with only the date marker to tap: a weight by a past date means nothing', () => {
+      const { forecast } = goalView(passed, flat, today)!
+      expect(forecast).toMatchObject({ reachedKg: undefined, differs: true })
+      expect(forecast.monthsToGoal).toBeDefined()
+    })
+
+    it('still differs when the forecast month is the thumb\'s 1 month', () => {
+      // 102.5 kg at the beginner pace is a month away, where the passed date's thumb sits.
+      const { forecast } = goalView({ ...passed, goalKg: 102.5 }, flat, today)!
+      expect(forecast).toMatchObject({ monthsToGoal: 1, differs: true })
+    })
+
+    it('settles in one tap on the date marker', () => {
+      const draft = openGoalDraft(passed, flat, today)!
+      const tapped = editGoalDraft(draft, { months: goalView(passed, flat, today)!.forecast.monthsToGoal!, today })
+      expect(goalView(tapped.goal, flat, today)!.forecast.differs).toBe(false)
+    })
   })
 })

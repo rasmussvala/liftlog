@@ -25,13 +25,15 @@ export interface Forecast {
   usingTrend: boolean
   // kg a month the Forecast gains at now, before it slows.
   kgPerMonth: number
-  // The Estimated 1RM reached by the goal date, in goal weight steps and within the goal weight slider.
+  // The Estimated 1RM reached by the goal date, in goal weight steps and within the goal weight slider. Undefined
+  // for a goal date before today.
   reachedKg: number | undefined
   // Whole months from today until the forecast weight, rounded as reachedKg is, reaches the goal weight; at least 1.
   // Undefined when it isn't within 10 years, or when current is already at the goal weight: then any goal date will do.
   monthsToGoal: number | undefined
-  // Neither the goal weight nor the goal date is where the Forecast puts it, so both markers show. A month that's
-  // out of reach, or not needed because the goal weight is reached, doesn't count.
+  // Neither the goal weight nor the goal date is where the Forecast puts it, so the markers show: each one that's
+  // defined. A month out of reach, or not needed because the goal weight is reached, has no marker; with no marker
+  // at all, nothing differs.
   differs: boolean
   // The Training level and switch are as withDefaultRate sets them, so there's nothing to reset.
   isDefaultRate: boolean
@@ -42,6 +44,8 @@ export interface ForecastSliders {
   current: number
   // Whole months from today to the goal date.
   months: number
+  // The goal date is before today, so `months` (the thumb's 1 month) isn't it.
+  dateBeforeToday: boolean
   minKg: number
   maxKg: number
   stepKg: number
@@ -49,19 +53,21 @@ export interface ForecastSliders {
 
 // The Forecast for a Goal, from today on: it starts at current and gains at the rate in use, slowing over time.
 export function goalForecast(goal: Goal, entries: readonly Entry[], today: Day, sliders: ForecastSliders): Forecast {
-  const { current, months, minKg, maxKg, stepKg } = sliders
+  const { current, months, dateBeforeToday, minKg, maxKg, stepKg } = sliders
   const trend = trendKgPerMonth(entries, today)
   const usingTrend = goal.useTrend && trend !== undefined
   const kgPerMonth = usingTrend ? trend : current * LEVEL_PACE[goal.trainingLevel]
   const reached = Math.round((current + gainAfter(months, kgPerMonth)) / stepKg) * stepKg
-  const reachedKg = kgPerMonth > 0 ? Math.min(maxKg, Math.max(minKg, reached)) : undefined
+  // A weight by a goal date already passed means nothing: only the date marker can fix that.
+  const reachedKg = kgPerMonth > 0 && !dateBeforeToday ? Math.min(maxKg, Math.max(minKg, reached)) : undefined
   // The first whole month whose forecast weight rounds, as reachedKg does, to the goal weight or more. Rounding both
   // markers the same way means tapping the weight marker never moves the date marker.
   const toGoal = Math.max(1, Math.ceil(monthsToGain(goal.goalKg - stepKg / 2 - current, kgPerMonth) - 1e-9))
   const monthsToGoal = current < goal.goalKg && toGoal <= FORECAST_MAX_MONTHS ? toGoal : undefined
   // The goal matches the Forecast when either marker would land on its slider's thumb. Weights come in steps, so the
-  // forecast month's weight is seldom exactly the goal weight: one tap on either marker is enough.
-  const matches = reachedKg === goal.goalKg || (monthsToGoal !== undefined && monthsToGoal === months)
+  // forecast month's weight is seldom exactly the goal weight: one tap on either marker is enough. A passed goal
+  // date never matches, even when the forecast month is its thumb's 1 month.
+  const matches = reachedKg === goal.goalKg || (!dateBeforeToday && monthsToGoal !== undefined && monthsToGoal === months)
   const differs = !matches && (reachedKg !== undefined || monthsToGoal !== undefined)
   return { trend, usingTrend, kgPerMonth, reachedKg, monthsToGoal, differs, isDefaultRate: isDefault(goal, trend) }
 }
