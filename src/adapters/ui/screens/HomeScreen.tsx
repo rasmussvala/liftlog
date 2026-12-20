@@ -7,6 +7,7 @@ import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day } from '../../../domain/entry'
 import { FloatingPlus } from '../FloatingPlus'
 import { dayLabel, formatChange, formatEstimate, formatWeight, localToday } from '../format'
+import { GoalRing } from '../GoalRing'
 import { Kg } from '../Kg'
 import { openScreen } from '../router'
 import { SwipeRow } from '../SwipeRow'
@@ -52,6 +53,13 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
     const compared = left.current.latest.day.localeCompare(right.current.latest.day)
     return sortOrder === 'workout-asc' ? compared : -compared
   })
+
+  // Rings sit in their own column, so every Estimated 1RM lines up. Without any Goal there's no column.
+  const showRingColumn = items?.some((item) => item.goalProgress) ?? false
+  // The exercises Home first opened with. Their rings stagger as they draw in; a ring that appears later (a Goal set
+  // while Home is open) draws at once.
+  const [firstIds, setFirstIds] = useState<ReadonlySet<number>>()
+  if (items && !firstIds) setFirstIds(new Set(items.map((item) => item.exercise.id)))
 
   const deletePrompt = (item: HomeItem) => {
     const { name } = item.exercise
@@ -108,11 +116,13 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
         </div>
       ) : (
         <ul className="mt-4">
-          {orderedItems?.map((item) => (
+          {orderedItems?.map((item, index) => (
             <ExerciseRow
               key={item.exercise.id}
               item={item}
               today={today}
+              showRingColumn={showRingColumn}
+              ringDelay={firstIds?.has(item.exercise.id) ? index * 50 : 0}
               lit={item.exercise.id === flash}
               collapsing={item.exercise.id === collapsingId}
               reorder={reorder}
@@ -160,6 +170,8 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
 function ExerciseRow({
   item,
   today,
+  showRingColumn,
+  ringDelay,
   lit,
   collapsing,
   reorderEnabled,
@@ -171,6 +183,9 @@ function ExerciseRow({
 }: {
   item: HomeItem
   today: Day
+  showRingColumn: boolean
+  // How late the row's goal ring starts drawing in, ms.
+  ringDelay: number
   lit: boolean
   collapsing: boolean
   reorderEnabled: boolean
@@ -180,7 +195,7 @@ function ExerciseRow({
   onCollapsed: () => void
   reorder: ReturnType<typeof useReorder>
 }) {
-  const { exercise, current } = item
+  const { exercise, current, goalProgress } = item
   const change = current?.change === undefined ? undefined : formatChange(current.change)
 
   return (
@@ -228,6 +243,9 @@ function ExerciseRow({
             )}
           </div>
         )}
+        {current &&
+          showRingColumn &&
+          (goalProgress ? <GoalRing progress={goalProgress} delay={ringDelay} /> : <div className="size-11 shrink-0" />)}
       </div>
     </SwipeRow>
   )

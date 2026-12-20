@@ -22,7 +22,7 @@ The tokens live in [`src/index.css`](../src/index.css). Tailwind's default colou
 
 Use them with any Tailwind colour utility: `bg-surface`, `text-label-secondary`, `border-separator`, `bg-tint/15`.
 
-- **One accent.** `tint` means "you can tap this". Don't use it for decoration. The one exception is chart data: a chart's lines, dots and shaded Range, the keys in its legend, and the goal progress meter's fill, which shows the same progress as the Goals chart.
+- **One accent.** `tint` means "you can tap this". Don't use it for decoration. The one exception is chart data: a chart's lines, dots and shaded Range, the keys in its legend, the goal progress meter's fill, which shows the same progress as the Goals chart, and Home's goal rings, which show that same progress on each exercise's row.
 - **Destructive is only for destroying data.** Not for warnings or emphasis.
 
 ## Text
@@ -66,6 +66,8 @@ A full-screen page over a screen (`CoverPage`, such as the entry page) slides up
 
 A bottom sheet ("How the forecast works") rises 28px into place over 280ms on `ease-drawer` while its scrim fades in over 160ms. Under reduced motion only the scrim fades.
 
+Home's goal rings draw in from empty over 500ms on `ease-drawer`, the Goals meter's timing, staggered 50ms per row when Home first opens. A reached goal's check fades and scales in (200ms, ease-out) as the fill finishes. A changed Goal eases the ring from where it is. Under reduced motion the rings are simply there.
+
 Pressables scale to 0.97 the moment a finger touches down and ease back over 150ms: use `press` from `src/adapters/ui/press.ts`.
 
 ## Icons
@@ -75,6 +77,7 @@ Icons come only from [Lucide](https://lucide.dev) (`lucide-react`). SF Symbols a
 - Size icons 24–28px, inside a tap target of at least 44px (`size-11`).
 - Stroke width 1.75 for outline icons such as the Settings gear (26px), 2.25 for the + on a filled button (28px).
 - Icons are outlines, with one exception: the Forecast marker on goal settings' sliders is `Triangle`, filled and rotated to point down (24px, in tint). An outline triangle is too faint to find on the track.
+- A reached goal's ring on Home holds a `Check` (20px, stroke 2.25, in tint). It isn't a button, so it sits inside the 44px ring rather than a tap target of its own.
 - Icons inherit `currentColor`, so colour them with a text token (`text-tint`, `text-on-tint`).
 - Mark them `aria-hidden` and put an `aria-label` on the button.
 

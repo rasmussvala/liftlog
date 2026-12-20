@@ -1,11 +1,20 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { createDexieLogbookStore } from '../adapters/dexie/dexieLogbookStore'
+import type { Goal } from '../domain/goal'
 import { addExercise } from './exercises'
 import { homeOverview } from './homeOverview'
 
 // A fresh database per test.
 const freshStore = () => createDexieLogbookStore(`test-${crypto.randomUUID()}`)
+
+const goal = (goalKg: number): Goal => ({
+  goalKg,
+  goalDate: '2027-06-01',
+  startDay: '2026-10-01',
+  trainingLevel: 'intermediate',
+  useTrend: false,
+})
 
 describe('homeOverview', () => {
   it('lists the starter exercises, in order, with no entries, on a fresh database', async () => {
@@ -84,5 +93,50 @@ describe('homeOverview', () => {
     await homeOverview(createDexieLogbookStore(name))
     const overview = await homeOverview(createDexieLogbookStore(name))
     expect(overview).toHaveLength(6)
+  })
+
+  describe('goal progress', () => {
+    it('has none for an exercise without a Goal', async () => {
+      const store = freshStore()
+      const [squat] = await store.listExercises()
+      await store.addEntry({ exerciseId: squat.id, day: '2026-10-01', weightKg: 100, reps: 1 })
+
+      const [item] = await homeOverview(store)
+      expect(item.goalProgress).toBeUndefined()
+    })
+
+    it("shares the latest Estimated 1RM out of the Goal's weight", async () => {
+      const store = freshStore()
+      const [squat] = await store.listExercises()
+      await store.addEntry({ exerciseId: squat.id, day: '2026-10-01', weightKg: 80, reps: 1 })
+      await store.addEntry({ exerciseId: squat.id, day: '2026-10-08', weightKg: 105, reps: 1 })
+      await store.saveGoal(squat.id, goal(120))
+
+      const [item] = await homeOverview(store)
+      expect(item.goalProgress?.share).toBeCloseTo(0.875, 5)
+      expect(item.goalProgress?.reached).toBe(false)
+    })
+
+    it('is reached at or above the goal weight, its share clamped to 1', async () => {
+      const store = freshStore()
+      const [squat, bench] = await store.listExercises()
+      await store.addEntry({ exerciseId: squat.id, day: '2026-10-01', weightKg: 120, reps: 1 })
+      await store.addEntry({ exerciseId: bench.id, day: '2026-10-01', weightKg: 130, reps: 1 })
+      await store.saveGoal(squat.id, goal(120))
+      await store.saveGoal(bench.id, goal(120))
+
+      const [squatItem, benchItem] = await homeOverview(store)
+      expect(squatItem.goalProgress).toEqual({ share: 1, reached: true })
+      expect(benchItem.goalProgress).toEqual({ share: 1, reached: true })
+    })
+
+    it('has none for a Goal whose exercise has no entries left', async () => {
+      const store = freshStore()
+      const [squat] = await store.listExercises()
+      await store.saveGoal(squat.id, goal(120))
+
+      const [item] = await homeOverview(store)
+      expect(item.goalProgress).toBeUndefined()
+    })
   })
 })

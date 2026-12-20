@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Entry } from './entry'
 import { withDefaultRate } from './forecast'
-import { goalView, newGoal, validateGoal, type Goal } from './goal'
+import { goalPercent, goalView, newGoal, validateGoal, type Goal } from './goal'
 
 // 1-rep entries, so each entry's Estimated 1RM is its weight.
 const entry = (day: string, weightKg: number, reps = 1): Entry => ({ id: 0, exerciseId: 1, day, weightKg, reps })
@@ -342,5 +342,18 @@ describe('the default rate', () => {
   it('is what a new Goal uses', () => {
     expect(newGoal(rising, today)).toMatchObject({ trainingLevel: 'intermediate', useTrend: true })
     expect(newGoal([entry('2026-12-10', 100)], today)).toMatchObject({ trainingLevel: 'intermediate', useTrend: false })
+  })
+})
+
+describe('goalPercent', () => {
+  it('rounds down, so a Goal shows 100 only once reached', () => {
+    expect(goalPercent(0.875)).toBe(87)
+    expect(goalPercent(0.999)).toBe(99)
+    expect(goalPercent(1)).toBe(100)
+  })
+
+  it("doesn't lose a point to floating-point error: 58 of 200 kg is 29", () => {
+    expect(goalPercent(58 / 200)).toBe(29)
+    expect(goalPercent(57 / 100)).toBe(57)
   })
 })
