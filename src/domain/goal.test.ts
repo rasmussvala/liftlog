@@ -38,19 +38,25 @@ describe('goalView', () => {
     expect(goalView(goal(), entries, today)?.start).toEqual({ day: '2026-12-05', estimated1RM: 102 })
   })
 
-  it('shares the way from the start to the goal, with the kg still to go', () => {
-    // Start 100, goal 120, now 105: a quarter of the way.
+  it('shares current out of the goal weight, with the kg still to go', () => {
+    // Goal 120, now 105, whatever the start: 87.5% of the way.
     const view = goalView(goal(), [entry('2026-12-01', 100), entry('2026-12-15', 105)], today)
-    expect(view?.share).toBeCloseTo(0.25, 5)
+    expect(view?.share).toBeCloseTo(0.875, 5)
     expect(view?.kgToGo).toBe(15)
     expect(view?.reached).toBe(false)
   })
 
-  it('uses the latest entry even when it went down, and clamps below the start to 0', () => {
-    const view = goalView(goal(), [entry('2026-12-01', 100), entry('2026-12-10', 110), entry('2026-12-15', 95)], today)
-    expect(view?.current).toBe(95)
-    expect(view?.share).toBe(0)
-    expect(view?.kgToGo).toBe(25)
+  it('shares current out of the goal from the day the goal is set', () => {
+    // Goal 100 with 80 lifted already: 80% there, not 0%.
+    const view = goalView(goal({ goalKg: 100 }), [entry('2026-12-01', 80)], today)
+    expect(view?.share).toBeCloseTo(0.8, 5)
+  })
+
+  it('uses the latest entry even when it went down, below the start too', () => {
+    const view = goalView(goal(), [entry('2026-12-01', 100), entry('2026-12-10', 110), entry('2026-12-15', 96)], today)
+    expect(view?.current).toBe(96)
+    expect(view?.share).toBeCloseTo(0.8, 5)
+    expect(view?.kgToGo).toBe(24)
   })
 
   it('is reached at the goal weight', () => {
@@ -68,9 +74,10 @@ describe('goalView', () => {
     expect(goalView(goal({ goalKg: 97.5 }), [entry('2026-12-01', 100)], today)).toMatchObject({ share: 1, reached: true })
   })
 
-  it('has no share yet when the goal is below the start and current has dropped under it', () => {
-    const view = goalView(goal({ goalKg: 97.5 }), [entry('2026-12-01', 100), entry('2026-12-15', 95)], today)
-    expect(view).toMatchObject({ share: 0, reached: false, kgToGo: 2.5 })
+  it('is not reached when the goal is below the start and current has dropped under it', () => {
+    const view = goalView(goal({ goalKg: 97.5 }), [entry('2026-12-01', 100), entry('2026-12-15', 78)], today)
+    expect(view).toMatchObject({ reached: false, kgToGo: 19.5 })
+    expect(view?.share).toBeCloseTo(0.8, 5)
   })
 })
 

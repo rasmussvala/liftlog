@@ -28,8 +28,8 @@ describe('saveGoal', () => {
     const read = await exerciseGoal(store, squat.id, today)
     if (typeof read === 'string') throw new Error(`expected a Goal, got ${read}`)
     expect(read.goal).toEqual(saved)
-    // Started today, from the latest entry on or before today.
-    expect(read.view).toMatchObject({ start: { day: '2026-12-15', estimated1RM: 105 }, current: 105, share: 0 })
+    // Started today, from the latest entry on or before today; already 105 of 120 kg there.
+    expect(read.view).toMatchObject({ start: { day: '2026-12-15', estimated1RM: 105 }, current: 105, share: 0.875 })
   })
 })
 

@@ -90,9 +90,8 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   const start = points.findLast((point) => point.day <= goal.startDay) ?? points[0]
   const current = latest.estimated1RM
   const reached = current >= goal.goalKg
-  const way = goal.goalKg - start.estimated1RM
-  // A goal at or below the start has no way to go: it's all or nothing.
-  const share = reached ? 1 : way <= 0 ? 0 : clamp((current - start.estimated1RM) / way, 0, 1)
+  // How much of the goal weight I lift now, not how far I've come since the start: 80 of 100 kg is 80%.
+  const share = reached ? 1 : clamp(current / goal.goalKg, 0, 1)
   const months = Math.max(1, monthsBetween(today, goal.goalDate))
   const weightBounds = goalWeightBounds(current)
   const forecast = goalForecast(goal, entries, today, { current, months, ...weightBounds, stepKg: GOAL_STEP_KG })

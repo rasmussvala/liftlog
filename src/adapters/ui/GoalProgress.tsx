@@ -1,7 +1,7 @@
 import type { GoalView } from '../../domain/goal'
 import { formatEstimate } from './format'
 
-// The Goals tab's progress meter: how much of the way from the Goal's start to the goal weight is done.
+// The Goals tab's progress meter: current Estimated 1RM as a share of the goal weight.
 // Rounded down, so it shows 100% only once the goal is reached. The fill is chart data, in the chart line's tint, on
 // a separator track. The fill slides on the compositor (translate, not
 // width), so a changed goal eases to its new share from wherever it is.
