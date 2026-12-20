@@ -1,6 +1,6 @@
 // Display formatting for screens. Today's date comes from the local clock here, never from domain/.
 import type { Day, RepsProblem, WeightProblem } from '../../domain/entry'
-import { dayNumber } from '../../domain/progressChart'
+import { dayNumber } from '../../domain/day'
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 

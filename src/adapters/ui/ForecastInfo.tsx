@@ -85,7 +85,7 @@ function ForecastInfoSheet({ onClose }: { onClose: () => void }) {
                 <span className="text-body">{claim}</span>
                 <span className="flex shrink-0 items-center gap-1 text-subhead text-label-secondary">
                   {source}
-                  <ArrowUpRight size={16} aria-hidden />
+                  <ArrowUpRight size={24} strokeWidth={1.75} aria-hidden />
                 </span>
               </a>
             </li>

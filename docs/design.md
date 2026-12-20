@@ -15,13 +15,14 @@ The tokens live in [`src/index.css`](../src/index.css). Tailwind's default colou
 | `label-secondary` | `#5f6573` | `#9aa0ad` | Descriptions, dates, units |
 | `shadow` | `#15161c` | `#000000` | Shadows on raised content |
 | `separator` | `#e2e5ef` | `#2d3240` | Dividers and borders |
-| `tint` | `#4f5fd6` | `#91a4ff` | Buttons, links, selected state, chart line |
+| `tint` | `#4f5fd6` | `#91a4ff` | Buttons, links, selected state, chart data |
 | `on-tint` | `#ffffff` | `#15161c` | Text on a `tint` background |
 | `destructive` | `#d93a49` | `#ff7a85` | Delete and other destructive actions |
+| `knob` | `#ffffff` | `#ffffff` | A switch's knob, white in both schemes as on iOS |
 
 Use them with any Tailwind colour utility: `bg-surface`, `text-label-secondary`, `border-separator`, `bg-tint/15`.
 
-- **One accent.** `tint` means "you can tap this". Don't use it for decoration.
+- **One accent.** `tint` means "you can tap this". Don't use it for decoration. The one exception is chart data: a chart's lines, dots and shaded Range, the keys in its legend, and the goal progress meter's fill, which shows the same progress as the Goals chart.
 - **Destructive is only for destroying data.** Not for warnings or emphasis.
 
 ## Text

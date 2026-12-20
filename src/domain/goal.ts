@@ -1,4 +1,5 @@
 // Goals: an Estimated 1RM to reach on one exercise by a goal date (GLOSSARY.md).
+import { addMonths, monthsBetween } from './day'
 import { isCalendarDay, type Day, type Entry } from './entry'
 import { FORECAST_MAX_MONTHS, goalForecast, trendKgPerMonth, withDefaultRate, type Forecast } from './forecast'
 import { goalChart, type GoalChart } from './goalChart'
@@ -47,9 +48,12 @@ export interface GoalView {
   sliders: {
     minKg: number
     maxKg: number
-    // Whole months from today to the goal date, at least 1: where the date slider's thumb sits.
+    // Whole months from today to the goal date, from 1 to maxMonths: where the date slider's thumb sits.
     months: number
     maxMonths: number
+    // The goal date is before today, so the thumb's 1 month isn't it: goal settings show the stored date, as passed,
+    // until the thumb moves.
+    dateBeforeToday: boolean
   }
   forecast: Forecast
   // The Goals tab's chart: the Plan, the Range and progress since the start.
@@ -93,7 +97,9 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   const weightBounds = goalWeightBounds(current)
   const forecast = goalForecast(goal, entries, today, { current, months, ...weightBounds, stepKg: GOAL_STEP_KG })
   // Depends on the goal weight and the rate, not the goal date, so it stays put as the date slider's thumb moves.
-  const maxMonths = wholeYears(Math.max(MIN_SLIDER_MONTHS, forecast.months ?? FORECAST_MAX_MONTHS, months))
+  // Never past 10 years, even for a goal date further out (an imported one): its thumb then sits at the end.
+  const forecastMonth = reached ? 0 : (forecast.monthsToGoal ?? FORECAST_MAX_MONTHS)
+  const maxMonths = Math.min(FORECAST_MAX_MONTHS, wholeYears(Math.max(MIN_SLIDER_MONTHS, forecastMonth, months)))
   return {
     start,
     current,
@@ -101,7 +107,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
     reached,
     kgToGo: Math.max(0, goal.goalKg - current),
     datePassed: today > goal.goalDate && !reached,
-    sliders: { ...weightBounds, months, maxMonths },
+    sliders: { ...weightBounds, months: Math.min(months, maxMonths), maxMonths, dateBeforeToday: goal.goalDate < today },
     forecast,
     chart: goalChart(goal, start, points, today),
   }
@@ -130,22 +136,6 @@ export function newGoal(entries: readonly Entry[], today: Day): Goal | undefined
 function goalWeightBounds(current: number) {
   const minKg = Math.max(MIN_GOAL_KG, roundDown(current))
   return { minKg, maxKg: Math.max(minKg + 100, roundUp(current * 2)) }
-}
-
-// The same day of the month, `months` later, or the month's last day if it's shorter ("2026-08-31" + 6 is "2027-02-28").
-export function addMonths(day: Day, months: number): Day {
-  const [year, month, date] = day.split('-').map(Number)
-  const first = new Date(Date.UTC(year, month - 1 + months, 1))
-  const lastDate = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
-  first.setUTCDate(Math.min(date, lastDate))
-  return first.toISOString().slice(0, 10)
-}
-
-// Calendar months from one day to another, ignoring the day of the month: Dec 19 to Jun 1 is 6.
-function monthsBetween(from: Day, to: Day): number {
-  const [fromYear, fromMonth] = from.split('-').map(Number)
-  const [toYear, toMonth] = to.split('-').map(Number)
-  return (toYear - fromYear) * 12 + toMonth - fromMonth
 }
 
 const isStep = (kg: number) => Number.isInteger(kg / GOAL_STEP_KG)

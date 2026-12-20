@@ -1,5 +1,6 @@
-import { ChartNoAxesColumn, Dumbbell, Plus, Target } from 'lucide-react'
+import { ChartNoAxesColumn, Dumbbell, Target } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { RoundPlus } from './FloatingPlus'
 
 export type ExerciseTab = (typeof TABS)[number]['id']
 const TABS = [
@@ -44,18 +45,12 @@ export function ExerciseTabs({
               onClick={() => onSelect(id)}
               className={`exercise-tab ${selected === id ? 'selected' : ''}`}
             >
-              <Icon size={22} strokeWidth={1.8} aria-hidden />
+              <Icon size={24} strokeWidth={1.75} aria-hidden />
               <span>{label}</span>
             </button>
           ))}
         </div>
-        <button
-          aria-label="Log entry"
-          onClick={onLog}
-          className="grid size-14 shrink-0 place-items-center rounded-full bg-tint text-on-tint shadow-lg transition-transform duration-150 ease-out motion-safe:active:scale-[0.94]"
-        >
-          <Plus size={28} strokeWidth={2.25} aria-hidden />
-        </button>
+        <RoundPlus label="Log entry" onClick={onLog} className="shrink-0" />
       </div>
     </>
   )

@@ -1,16 +1,15 @@
 // The Forecast: where a Goal's rate of gain would get the user (GLOSSARY.md). The numbers come from
 // docs/research/strength-gain-rates.md.
+import { DAYS_PER_MONTH, dayNumber } from './day'
 import type { Day, Entry } from './entry'
-import { SLOWDOWN_MONTHS } from './gainCurve'
+import { gainAfter, monthsToGain } from './gainCurve'
 import type { Goal, TrainingLevel } from './goal'
 import { estimate1RM } from './progress'
-import { dayNumber } from './progressChart'
 
 // Monthly gain at the start, as a share of 1RM: the middle of the research's ranges
 // (beginner 2–4%, intermediate 0.5–1%, advanced 0.2–0.5% a month). docs/research/strength-gain-rates.md, §1.
 const LEVEL_PACE: Record<TrainingLevel, number> = { beginner: 0.03, intermediate: 0.0075, advanced: 0.0035 }
 
-const DAYS_PER_MONTH = 30.44
 // The Trend is a least-squares line through the entries in this many days up to today: the last 12 weeks.
 const TREND_WINDOW_DAYS = 84
 // With fewer entries, or entries closer together than this, there's no Trend.
@@ -27,10 +26,12 @@ export interface Forecast {
   // kg a month the Forecast gains at now, before it slows.
   kgPerMonth: number
   // The Estimated 1RM reached by the goal date, in goal weight steps and within the goal weight slider.
-  goalKg: number | undefined
-  // Whole months from today until the goal weight is reached, at least 1. Undefined when it isn't within 10 years.
-  months: number | undefined
-  // The goal weight or the goal date isn't where the Forecast puts it. A month out of reach doesn't count.
+  reachedKg: number | undefined
+  // Whole months from today until the goal weight is reached, at least 1. Undefined when it isn't within 10 years,
+  // or when current is already at the goal weight: then any goal date will do.
+  monthsToGoal: number | undefined
+  // The goal weight or the goal date isn't where the Forecast puts it. A month that's out of reach, or not needed
+  // because the goal weight is reached, doesn't count.
   differs: boolean
   // The Training level and switch are as withDefaultRate sets them, so there's nothing to reset.
   isDefaultRate: boolean
@@ -53,12 +54,12 @@ export function goalForecast(goal: Goal, entries: readonly Entry[], today: Day, 
   const usingTrend = goal.useTrend && trend !== undefined
   const kgPerMonth = usingTrend ? trend : current * LEVEL_PACE[goal.trainingLevel]
   const reached = Math.round((current + gainAfter(months, kgPerMonth)) / stepKg) * stepKg
-  const goalKg = kgPerMonth > 0 ? Math.min(maxKg, Math.max(minKg, reached)) : undefined
+  const reachedKg = kgPerMonth > 0 ? Math.min(maxKg, Math.max(minKg, reached)) : undefined
   const toGoal = Math.max(1, Math.ceil(monthsToGain(goal.goalKg - current, kgPerMonth)))
-  const forecastMonths = toGoal <= FORECAST_MAX_MONTHS ? toGoal : undefined
+  const monthsToGoal = current < goal.goalKg && toGoal <= FORECAST_MAX_MONTHS ? toGoal : undefined
   const differs =
-    (goalKg !== undefined && goalKg !== goal.goalKg) || (forecastMonths !== undefined && forecastMonths !== months)
-  return { trend, usingTrend, kgPerMonth, goalKg, months: forecastMonths, differs, isDefaultRate: isDefault(goal, trend) }
+    (reachedKg !== undefined && reachedKg !== goal.goalKg) || (monthsToGoal !== undefined && monthsToGoal !== months)
+  return { trend, usingTrend, kgPerMonth, reachedKg, monthsToGoal, differs, isDefaultRate: isDefault(goal, trend) }
 }
 
 // The rate a Goal starts from, and what goal settings' reset returns to: the Trend when there is one (keeping the
@@ -71,18 +72,6 @@ export function withDefaultRate<T extends Rate>(goal: T, trend: number | undefin
 // Without a Trend the switch is hidden, so a saved useTrend doesn't count: only the Training level shows.
 function isDefault(goal: Goal, trend: number | undefined): boolean {
   return trend === undefined ? goal.trainingLevel === 'intermediate' : goal.useTrend
-}
-
-// Months to gain `kg` at that rate, slowing on the log curve: 0 if there's nothing to gain, Infinity at no rate.
-function monthsToGain(kg: number, kgPerMonth: number): number {
-  if (kg <= 0) return 0
-  if (kgPerMonth <= 0) return Infinity
-  return SLOWDOWN_MONTHS * (Math.exp(kg / (kgPerMonth * SLOWDOWN_MONTHS)) - 1)
-}
-
-// kg gained after `months`, starting at `kgPerMonth` and slowing on the log curve.
-function gainAfter(months: number, kgPerMonth: number): number {
-  return kgPerMonth * SLOWDOWN_MONTHS * Math.log(1 + Math.max(0, months) / SLOWDOWN_MONTHS)
 }
 
 // The Trend: worked out fresh from the entries, never stored. Undefined with too few entries, too short a span,

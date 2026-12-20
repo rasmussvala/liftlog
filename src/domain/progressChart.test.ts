@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Entry } from './entry'
-import { chartModel, dayNumber, openingTimeSpan } from './progressChart'
+import { dayNumber } from './day'
+import { chartModel, openingTimeSpan } from './progressChart'
 
 const TODAY = '2026-11-07'
 let nextId = 1

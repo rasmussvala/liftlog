@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Entry } from './entry'
 import { goalView, type Goal } from './goal'
-import { dayNumber } from './progressChart'
+import { dayNumber } from './day'
 
 // 1-rep entries, so each entry's Estimated 1RM is its weight.
 const entry = (day: string, weightKg: number): Entry => ({ id: 0, exerciseId: 1, day, weightKg, reps: 1 })
