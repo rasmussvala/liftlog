@@ -1,4 +1,4 @@
-import type { GoalView } from '../../domain/goal'
+import { goalPercent, type GoalView } from '../../domain/goal'
 import { formatEstimate } from './format'
 
 // The Goals tab's progress meter: current Estimated 1RM as a share of the goal weight.
@@ -7,7 +7,7 @@ import { formatEstimate } from './format'
 // width), so a changed goal eases to its new share from wherever it is.
 export function GoalProgress({ view }: { view: GoalView }) {
   const { share, reached, kgToGo } = view
-  const percent = Math.floor(share * 100)
+  const percent = goalPercent(share)
   const toGo = `${formatEstimate(kgToGo)} kg to go`
   return (
     <div className="mb-5">

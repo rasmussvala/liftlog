@@ -92,9 +92,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day, open
   if (!latest) return undefined
   const start = points.findLast((point) => point.day <= goal.startDay) ?? points[0]
   const current = latest.estimated1RM
-  const reached = current >= goal.goalKg
-  // How much of the goal weight I lift now, not how far I've come since the start: 80 of 100 kg is 80%.
-  const share = reached ? 1 : clamp(current / goal.goalKg, 0, 1)
+  const { share, reached } = goalProgress(goal.goalKg, current)
   const months = Math.max(1, monthsBetween(today, goal.goalDate))
   const weightBounds = reaching(reaching(goalWeightBounds(current), goal.goalKg), openedKg)
   const dateBeforeToday = goal.goalDate < today
@@ -121,6 +119,24 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day, open
     chart: goalChart(goal, start, points, today),
   }
 }
+
+export interface GoalProgress {
+  // Current as a share of the goal weight, 0–1: 80 of 100 kg is 0.8.
+  share: number
+  // Current is at or above the goal weight.
+  reached: boolean
+}
+
+// How far a Goal has come: how much of the goal weight current is, not how far it has come since the start.
+// What the Goals tab's meter and Home's goal rings show.
+export function goalProgress(goalKg: number, current: number): GoalProgress {
+  const reached = current >= goalKg
+  return { share: reached ? 1 : clamp(current / goalKg, 0, 1), reached }
+}
+
+// A Goal's share as a whole percentage, rounded down so it reads 100 only once reached. A tiny offset absorbs
+// floating-point error, so 58 of 200 kg (0.29 × 100 = 28.999…) reads 29.
+export const goalPercent = (share: number) => Math.floor(share * 100 + 1e-9)
 
 const wholeYears = (months: number) => Math.ceil(months / 12) * 12
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
