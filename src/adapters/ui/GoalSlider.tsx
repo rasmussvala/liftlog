@@ -1,12 +1,12 @@
 import { Triangle } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useSpring } from './chartMotion'
-import { MARKER_FADE_MS, SLIDER_RESPONSE, useForecastMarker } from './forecastMarkerMotion'
+import { SLIDER_RESPONSE, useForecastMarker } from './forecastMarkerMotion'
 
 // One of goal settings' sliders: a heading with the value, the slider, its two ends under it and an optional note.
 // A marker (Lucide's Triangle, filled and pointing down: a ▼) can sit above the track at the Forecast; tapping it
-// moves the slider there. When the slider's end grows the thumb and marker spring to their new places; the marker
-// itself moves as useForecastMarker says.
+// moves the slider there, and the thumb springs to it. When the slider's end grows the thumb and marker spring to their
+// new places; the marker itself moves as useForecastMarker says.
 export function GoalSlider({
   id,
   label,
@@ -38,8 +38,9 @@ export function GoalSlider({
   const { to: endTo } = endSpring
   useEffect(() => endTo(max), [max, endTo])
   const markerMotion = useForecastMarker(shown?.value, marker === 'past-end', min, max)
+  const thumb = useThumb(value)
   // The track's end as drawn: never short of the thumb's value, so the browser can't clamp it while the end grows.
-  const trackMax = Math.max(endSpring.value, value)
+  const trackMax = Math.max(endSpring.value, value, thumb.value)
   const share = trackMax > min ? Math.min(1, Math.max(0, (markerMotion.at - min) / (trackMax - min))) : 0
   return (
     <>
@@ -53,10 +54,15 @@ export function GoalSlider({
           type="range"
           min={min}
           max={trackMax}
-          step={step}
-          value={value}
+          // Any step while the thumb springs, so the browser doesn't snap it to whole steps on the way.
+          step={thumb.value === value ? step : 'any'}
+          value={thumb.value}
           aria-valuetext={valueText}
-          onChange={(event) => onChange(Number(event.target.value))}
+          onChange={(event) => {
+            const dragged = Number(event.target.value)
+            thumb.follow(dragged)
+            onChange(dragged)
+          }}
           className="goal-slider w-full"
         />
         {(shown || markerMotion.leaving) && (
@@ -66,21 +72,19 @@ export function GoalSlider({
             // A leaving marker is only a picture of where the Forecast went: it can't be tapped or reached.
             aria-hidden={!shown || undefined}
             tabIndex={shown ? undefined : -1}
-            onClick={() => shown && onChange(shown.value)}
+            onClick={() => {
+              if (!shown) return
+              thumb.springTo(shown.value)
+              onChange(shown.value)
+            }}
             style={{
               // The thumb's centre runs from half a thumb in at each end, so the marker follows the same track. Moved
               // with a transform, a share of the track's width (100cqw), so springing it never lays out the page.
               transform: `translate(calc(-50% + (100cqw - var(--goal-thumb)) * ${share}), -50%)`,
-              // Plain ease-out, not a stronger curve: the marker must stay visible long enough to be seen sliding.
-              transition: `opacity ${MARKER_FADE_MS}ms ease-out`,
+              // Plain ease-out, not a stronger curve: a marker sliding off the end must stay visible long enough to be seen.
+              transition: `opacity ${markerMotion.fadeMs}ms ease-out`,
             }}
-            className={[
-              'goal-slider-marker',
-              shown ? '' : 'goal-slider-marker-leaving',
-              markerMotion.fromEnd ? 'goal-slider-marker-from-end' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
+            className={`goal-slider-marker${shown ? '' : ' goal-slider-marker-leaving'}`}
           >
             <Triangle aria-hidden size={24} strokeWidth={1.75} fill="currentColor" className="rotate-180" />
           </button>
@@ -93,4 +97,29 @@ export function GoalSlider({
       {note && <p className="mt-1 text-footnote text-label-secondary">{note}</p>}
     </>
   )
+}
+
+// Where the slider's thumb is drawn. It follows a drag exactly and springs to a tapped marker; any other change to the
+// value (the page clamping it, say) jumps it there.
+function useThumb(value: number) {
+  const spring = useSpring(value, SLIDER_RESPONSE)
+  const { to, jump } = spring
+  // The value the thumb was last sent to from here, so a change from elsewhere can be told apart.
+  const sent = useRef(value)
+  useLayoutEffect(() => {
+    if (value === sent.current) return
+    sent.current = value
+    jump(value)
+  }, [value, jump])
+  return {
+    value: spring.value,
+    follow: (dragged: number) => {
+      sent.current = dragged
+      jump(dragged)
+    },
+    springTo: (target: number) => {
+      sent.current = target
+      to(target)
+    },
+  }
 }

@@ -245,15 +245,15 @@ textarea {
   filter: drop-shadow(0 1px 3px var(--color-shadow));
 }
 
-/* A marker leaving off the slider's end as the Forecast passes it: fading out, and not tappable. */
+/* A marker that has gone, fading out (off the slider's end, or where it is), and not tappable. */
 .goal-slider-marker-leaving {
   opacity: 0;
   pointer-events: none;
 }
 
-/* A ▼ coming back from past the end fades in as it springs in, as it faded out leaving. */
+/* A ▼ appearing fades in, where it is or as it springs in from the end. */
 @starting-style {
-  .goal-slider-marker-from-end {
+  .goal-slider-marker {
     opacity: 0;
   }
 }
