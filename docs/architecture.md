@@ -62,7 +62,7 @@ Use cases are plain functions that take the store as their first argument. Anyth
 | `ui/ExerciseTabs.tsx` | The exercise screen's tabs: the selected tab's panel, then a fixed bottom bar with the tabs (Progress, Targets, Goals) in a translucent pill and a round + (Log entry) beside it. Solid under reduced transparency; no press scale under reduced motion |
 | `ui/SegmentedControl.tsx` | A pill of equal segments with a sliding selection, accessible as tabs |
 | `ui/press.ts` | `press`: the touch-down scale for pressables (the entry page and exercise page use it) |
-| `ui/screens/HomeScreen.tsx` | The user's exercises, in their order. + opens New exercise; swipe a row left to edit or delete it; long-press and drag to reorder. A row whose exercise has a Goal shows its goal ring |
+| `ui/screens/HomeScreen.tsx` | The user's exercises, in their order. + opens New exercise; swipe a row left to edit or delete it; long-press and drag to reorder. A row whose exercise has a Goal shows its goal ring. The sort control (`HomeSortControl.tsx`) picks Manual or by latest workout date; drag works only in Manual |
 | `ui/SwipeRow.tsx` | A list row that swipes left to show Edit and Delete |
 | `ui/useReorder.ts` | Long-press and drag to reorder a list |
 | `ui/physics.ts` | Spring, flick projection and rubber-banding for gestures |
@@ -87,6 +87,7 @@ Use cases are plain functions that take the store as their first argument. Anyth
 | `ui/chartAxis.ts` | The chart's geometry and its dated vertical gridlines (weeks, months, quarters or years) |
 | `ui/chartMotion.ts` | `useSpring` and the chart's one-finger gesture (tap, hold to scrub, pan, or let the page scroll) |
 | `ui/timeSpanPreference.ts` | The last picked Time span, remembered per device in browser storage (not in Backups) |
+| `ui/homeSortPreference.ts` | The last picked Home sort order, remembered per device in browser storage (not in Backups) |
 | `ui/weightStepPreference.ts` | The Weight step remembered per device in browser storage (not in Backups) |
 | `ui/backupFile.ts` | `shareOrDownload(text, fileName)`: the share sheet where the browser can share files, else a download |
 | `ui/lastBackup.ts` | When the user last exported a Backup, per device in browser storage (not in Backups) |
@@ -96,4 +97,4 @@ Use cases are plain functions that take the store as their first argument. Anyth
 - `domain/`: plain unit tests.
 - `application/`: tests against the real Dexie store on `fake-indexeddb`. No mocks of the store. These test files are the one place `application/` may import an adapter, and lint allows it.
 - `adapters/dexie/`: tests for schema upgrades, which need a raw old-version database.
-- `adapters/ui/`: only `format.ts`'s pure helpers are tested. Screens stay thin, so there's little logic in them to test.
+- `adapters/ui/`: only `format.ts`'s pure helpers and `homeSortPreference.ts`'s fallbacks (unknown stored value, unavailable storage) are tested. Screens stay thin, so there's little logic in them to test.

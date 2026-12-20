@@ -8,12 +8,13 @@ import type { Day } from '../../../domain/entry'
 import { FloatingPlus } from '../FloatingPlus'
 import { dayLabel, formatChange, formatEstimate, formatWeight, localToday } from '../format'
 import { GoalRing } from '../GoalRing'
+import { rememberedHomeSortOrder, rememberHomeSortOrder, type HomeSortOrder } from '../homeSortPreference'
 import { Kg } from '../Kg'
 import { openScreen } from '../router'
 import { SwipeRow } from '../SwipeRow'
 import { useReorder } from '../useReorder'
 import { ExercisePage } from './ExercisePage'
-import { HomeSortControl, type HomeSortOrder } from './HomeSortControl'
+import { HomeSortControl } from './HomeSortControl'
 
 // The user's exercises, each with its latest entry, current estimated 1RM and change.
 export function HomeScreen({ store }: { store: LogbookStore }) {
@@ -23,7 +24,11 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
   const [editing, setEditing] = useState<HomeItem>()
   const [retiring, setRetiring] = useState<HomeItem>()
   const [collapsingId, setCollapsingId] = useState<number>()
-  const [sortOrder, setSortOrder] = useState<HomeSortOrder>('manual')
+  const [sortOrder, setSortOrder] = useState<HomeSortOrder>(() => rememberedHomeSortOrder() ?? 'manual')
+  const pickSortOrder = (next: HomeSortOrder) => {
+    rememberHomeSortOrder(next)
+    setSortOrder(next)
+  }
   // The exercise just added: its row scrolls into view and lights up briefly.
   const [flash, setFlash] = useState<number>()
   const reorder = useReorder(
@@ -97,7 +102,7 @@ export function HomeScreen({ store }: { store: LogbookStore }) {
       <div className="flex items-center justify-between pr-3 pl-5">
         <h1 className="text-large-title">Lifts</h1>
         <div className="flex items-center gap-1">
-          <HomeSortControl value={sortOrder} onChange={setSortOrder} />
+          <HomeSortControl value={sortOrder} onChange={pickSortOrder} />
           <button
             aria-label="Settings"
             onClick={() => openScreen({ name: 'settings' })}
