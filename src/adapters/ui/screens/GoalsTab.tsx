@@ -24,7 +24,7 @@ export function GoalsTab({
       <div className="mx-5 mt-6 rounded-card border border-separator bg-surface p-5">
         <h2 className="text-title">No strength goal</h2>
         <p className="mt-2 text-subhead text-label-secondary">
-          Choose a weight to hit by a date, and get a science-backed forecast of when you'll get there.
+          Choose a weight and a date, and get a science-backed forecast.
         </p>
         <button onClick={onEdit} className={`mt-5 min-h-12 w-full rounded-full bg-tint px-5 text-headline text-on-tint ${press}`}>
           Set goal
