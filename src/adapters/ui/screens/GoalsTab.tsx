@@ -75,6 +75,7 @@ export function GoalsTab({
             aria-hidden
             className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2 py-2 text-footnote text-label-secondary"
           >
+            {/* Keys drawn as the chart draws each line and the Range, in the chart's tint. */}
             <li className="flex items-center gap-1.5">
               <span className="inline-block h-0.5 w-3.5 rounded-full bg-tint" />
               Your progress
@@ -86,7 +87,7 @@ export function GoalsTab({
               Plan
             </li>
             <li className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-3.5 bg-tint/25" />
+              <span className="inline-block h-2.5 w-3.5 border-y border-tint/50 bg-tint/12" />
               Range
             </li>
           </ul>

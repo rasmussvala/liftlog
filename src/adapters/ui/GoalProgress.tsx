@@ -2,7 +2,8 @@ import type { GoalView } from '../../domain/goal'
 import { formatEstimate } from './format'
 
 // The Goals tab's progress meter: how much of the way from the Goal's start to the goal weight is done.
-// Rounded down, so it shows 100% only once the goal is reached. The fill slides on the compositor (translate, not
+// Rounded down, so it shows 100% only once the goal is reached. The fill is chart data, in the chart line's tint, on
+// a separator track. The fill slides on the compositor (translate, not
 // width), so a changed goal eases to its new share from wherever it is.
 export function GoalProgress({ view }: { view: GoalView }) {
   const { share, reached, kgToGo } = view
@@ -17,7 +18,7 @@ export function GoalProgress({ view }: { view: GoalView }) {
         aria-valuemax={100}
         aria-valuenow={percent}
         aria-valuetext={reached ? 'Goal reached' : `${percent}%, ${toGo}`}
-        className="h-2 overflow-hidden rounded-full bg-tint/15"
+        className="h-2 overflow-hidden rounded-full bg-separator"
       >
         <div
           style={{ transform: `translateX(${(share - 1) * 100}%)` }}
