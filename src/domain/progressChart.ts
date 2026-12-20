@@ -1,5 +1,6 @@
 // The progress chart's model: which Entries a Time span shows, the header's numbers and the y-axis scale.
 // Everything apart from pixels and motion. `today` is always passed in.
+import { dayFromNumber, dayNumber } from './day'
 import type { Day, Entry } from './entry'
 import { progress } from './progress'
 
@@ -10,8 +11,6 @@ export const TIME_SPANS: readonly TimeSpan[] = ['M', '6M', 'Y', 'All']
 // Days in each rolling Time span. All's length depends on the Entries.
 export const TIME_SPAN_DAYS = { M: 30, '6M': 182, Y: 365 } as const
 
-const DAY_MS = 86_400_000
-
 // One Entry on the chart: what was lifted, its estimated 1RM, and its day as a day number for the x-axis.
 export interface ChartPoint {
   day: Day
@@ -20,15 +19,6 @@ export interface ChartPoint {
   reps: number
   estimated1RM: number
 }
-
-// A Day as a whole number of days since 1970-01-01, so day arithmetic ignores time zones and DST.
-export const dayNumber = (day: Day) => {
-  const [year, month, date] = day.split('-').map(Number)
-  return Date.UTC(year, month - 1, date) / DAY_MS
-}
-
-// The Day a day number falls on. Fractions round down.
-export const dayFromNumber = (n: number): Day => new Date(Math.floor(n) * DAY_MS).toISOString().slice(0, 10)
 
 // Every Entry as a chart point, oldest first. Entries may come in any order.
 export function chartPoints(entries: readonly Entry[]): ChartPoint[] {

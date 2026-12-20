@@ -1,11 +1,10 @@
 // The Goals tab chart's model: the Plan, the Range, progress since the start and the axes, as day numbers and kg.
 // Everything apart from pixels. `today` is always passed in.
+import { DAYS_PER_MONTH, dayNumber } from './day'
 import type { Day } from './entry'
 import { planShare } from './gainCurve'
 import type { Goal } from './goal'
-import { dayNumber } from './progressChart'
 
-const DAYS_PER_MONTH = 30.44
 // Points along the curved Plan and Range.
 const CURVE_STEPS = 40
 // The Range: half to one and a half times the planned gain, about ±1 SD of how lifters vary (CV ≈ 0.55).

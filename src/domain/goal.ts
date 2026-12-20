@@ -1,4 +1,5 @@
 // Goals: an Estimated 1RM to reach on one exercise by a goal date (GLOSSARY.md).
+import { addMonths, monthsBetween } from './day'
 import { isCalendarDay, type Day, type Entry } from './entry'
 import { FORECAST_MAX_MONTHS, goalForecast, trendKgPerMonth, withDefaultRate, type Forecast } from './forecast'
 import { goalChart, type GoalChart } from './goalChart'
@@ -93,7 +94,7 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
   const weightBounds = goalWeightBounds(current)
   const forecast = goalForecast(goal, entries, today, { current, months, ...weightBounds, stepKg: GOAL_STEP_KG })
   // Depends on the goal weight and the rate, not the goal date, so it stays put as the date slider's thumb moves.
-  const maxMonths = wholeYears(Math.max(MIN_SLIDER_MONTHS, forecast.months ?? FORECAST_MAX_MONTHS, months))
+  const maxMonths = wholeYears(Math.max(MIN_SLIDER_MONTHS, forecast.monthsToGoal ?? FORECAST_MAX_MONTHS, months))
   return {
     start,
     current,
@@ -130,22 +131,6 @@ export function newGoal(entries: readonly Entry[], today: Day): Goal | undefined
 function goalWeightBounds(current: number) {
   const minKg = Math.max(MIN_GOAL_KG, roundDown(current))
   return { minKg, maxKg: Math.max(minKg + 100, roundUp(current * 2)) }
-}
-
-// The same day of the month, `months` later, or the month's last day if it's shorter ("2026-08-31" + 6 is "2027-02-28").
-export function addMonths(day: Day, months: number): Day {
-  const [year, month, date] = day.split('-').map(Number)
-  const first = new Date(Date.UTC(year, month - 1 + months, 1))
-  const lastDate = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
-  first.setUTCDate(Math.min(date, lastDate))
-  return first.toISOString().slice(0, 10)
-}
-
-// Calendar months from one day to another, ignoring the day of the month: Dec 19 to Jun 1 is 6.
-function monthsBetween(from: Day, to: Day): number {
-  const [fromYear, fromMonth] = from.split('-').map(Number)
-  const [toYear, toMonth] = to.split('-').map(Number)
-  return (toYear - fromYear) * 12 + toMonth - fromMonth
 }
 
 const isStep = (kg: number) => Number.isInteger(kg / GOAL_STEP_KG)

@@ -4,7 +4,8 @@ import { removeGoal, saveGoal } from '../../../application/goals'
 import type { LogbookStore } from '../../../application/logbookStore'
 import type { Day, Entry } from '../../../domain/entry'
 import { withDefaultRate } from '../../../domain/forecast'
-import { addMonths, GOAL_STEP_KG, goalView, newGoal, type Goal } from '../../../domain/goal'
+import { addMonths } from '../../../domain/day'
+import { GOAL_STEP_KG, goalView, newGoal, type Goal } from '../../../domain/goal'
 import { CoverPage } from '../CoverPage'
 import { ForecastInfoButton } from '../ForecastInfo'
 import { countLabel, formatWeight, monthYearLabel } from '../format'
@@ -53,9 +54,9 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
     setTrainingLevel(rate.trainingLevel)
     setUseTrend(rate.useTrend)
   }
-  const forecastKg = forecast.goalKg !== goalKg ? forecast.goalKg : undefined
+  const forecastKg = forecast.reachedKg !== goalKg ? forecast.reachedKg : undefined
   // Markers only where the Forecast differs. The date slider always reaches the forecast month.
-  const forecastMonths = forecast.months !== sliders.months ? forecast.months : undefined
+  const forecastMonths = forecast.monthsToGoal !== sliders.months ? forecast.monthsToGoal : undefined
 
   // On failure the page stays open, so nothing picked is lost.
   const run = async (action: () => Promise<unknown>, failure: string) => {

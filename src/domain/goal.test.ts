@@ -218,41 +218,41 @@ describe('goalView forecast', () => {
   it('forecasts the weight reached by the goal date, slowing on a log curve, to the nearest 2.5 kg', () => {
     // 3 kg a month for 12 months: 3 × 12 × ln 2 ≈ 25 kg.
     const view = goalView(goal({ trainingLevel: 'beginner', goalDate: '2027-12-19' }), [entry('2026-12-10', 100)], today)
-    expect(view?.forecast.goalKg).toBe(125)
+    expect(view?.forecast.reachedKg).toBe(125)
     // 0.75 kg a month for 12 months: ≈ 6.2 kg.
     const slower = goalView(goal({ goalDate: '2027-12-19' }), [entry('2026-12-10', 100)], today)
-    expect(slower?.forecast.goalKg).toBe(105)
+    expect(slower?.forecast.reachedKg).toBe(105)
   })
 
   it('keeps the forecast weight within the goal weight slider', () => {
     // A steep Trend, about 27 kg a month, would pass the slider's 200 kg end in a year.
     const entries = [entry('2026-11-21', 50), entry('2026-12-05', 75), entry('2026-12-19', 100)]
     const view = goalView(goal({ useTrend: true, goalDate: '2027-12-19' }), entries, today)
-    expect(view?.forecast.goalKg).toBe(200)
+    expect(view?.forecast.reachedKg).toBe(200)
   })
 
   it('forecasts the month the goal weight would be reached', () => {
     // 3 kg a month to gain 20 kg: 12 × (e^(20/36) − 1) ≈ 8.9 months, so the 9th month.
     const view = goalView(goal({ trainingLevel: 'beginner', goalKg: 120 }), [entry('2026-12-10', 100)], today)
-    expect(view?.forecast.months).toBe(9)
+    expect(view?.forecast.monthsToGoal).toBe(9)
   })
 
   it('forecasts the goal weight within a month when current is already there', () => {
     const view = goalView(goal({ goalKg: 100 }), [entry('2026-12-01', 90), entry('2026-12-10', 102)], today)
-    expect(view?.forecast.months).toBe(1)
+    expect(view?.forecast.monthsToGoal).toBe(1)
   })
 
   it('has no forecast month for a goal weight out of reach in 10 years', () => {
     // 0.35 kg a month can't add 100 kg in 10 years.
     const view = goalView(goal({ goalKg: 200, trainingLevel: 'advanced' }), [entry('2026-12-10', 100)], today)
-    expect(view?.forecast.months).toBeUndefined()
-    expect(view?.forecast.goalKg).toBeDefined()
+    expect(view?.forecast.monthsToGoal).toBeUndefined()
+    expect(view?.forecast.reachedKg).toBeDefined()
   })
 
   it('matches the forecast when the goal weight and month are both where the Forecast puts them', () => {
     // 3 kg a month for 9 months: 3 × 12 × ln 1.75 ≈ 20 kg, and 20 kg takes the 9th month.
     const view = goalView(goal({ trainingLevel: 'beginner', goalKg: 120, goalDate: '2027-09-19' }), [entry('2026-12-10', 100)], today)
-    expect(view?.forecast).toMatchObject({ goalKg: 120, months: 9, differs: false })
+    expect(view?.forecast).toMatchObject({ reachedKg: 120, monthsToGoal: 9, differs: false })
   })
 
   it('differs from the forecast when the goal weight or date does', () => {

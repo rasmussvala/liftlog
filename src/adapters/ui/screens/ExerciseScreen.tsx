@@ -90,7 +90,7 @@ export function ExerciseScreen({
             ) : found.entries.length === 0 ? (
               <EmptyTab>Log your first set, then set a goal to work towards.</EmptyTab>
             ) : (
-              goal && goal !== 'not-found' && <GoalsTab goal={goal} today={today} onEdit={() => setGoalPageOpen(true)} />
+              goal && goal !== 'not-found' && <GoalsTab exerciseGoal={goal} today={today} onEdit={() => setGoalPageOpen(true)} />
             )}
           </ExerciseTabs>
         )}

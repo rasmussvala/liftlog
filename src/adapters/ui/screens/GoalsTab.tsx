@@ -10,8 +10,16 @@ import { press } from '../press'
 
 // The exercise screen's Goals tab, for an exercise with entries: its Goal, the progress meter and the chart, or a
 // card to set one. Goal settings open over the screen (onEdit), so they're drawn by the exercise screen.
-export function GoalsTab({ goal, today, onEdit }: { goal: ExerciseGoal | 'no-goal'; today: Day; onEdit: () => void }) {
-  if (goal === 'no-goal' || !goal.view) {
+export function GoalsTab({
+  exerciseGoal,
+  today,
+  onEdit,
+}: {
+  exerciseGoal: ExerciseGoal | 'no-goal'
+  today: Day
+  onEdit: () => void
+}) {
+  if (exerciseGoal === 'no-goal' || !exerciseGoal.view) {
     return (
       <div className="mx-5 mt-6 rounded-card border border-separator bg-surface p-5">
         <h2 className="text-title">No strength goal</h2>
@@ -24,14 +32,14 @@ export function GoalsTab({ goal, today, onEdit }: { goal: ExerciseGoal | 'no-goa
       </div>
     )
   }
-  const { view } = goal
+  const { goal, view } = exerciseGoal
   return (
     <section aria-label="Your strength goal" className="px-5 pt-5 pb-8">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <p className="text-subhead text-label-secondary">Your strength goal</p>
           <h2 className="mt-1 text-large-title tabular-nums">
-            {formatWeight(goal.goal.goalKg)}
+            {formatWeight(goal.goalKg)}
             <Kg />
           </h2>
           {view.datePassed && <p className="mt-1 text-subhead text-label-secondary">Goal date passed</p>}
@@ -56,11 +64,11 @@ export function GoalsTab({ goal, today, onEdit }: { goal: ExerciseGoal | 'no-goa
           </div>
           <div className="text-right">
             <p className="text-footnote text-label-secondary">Goal date</p>
-            <p className="mt-1 text-headline">{shortMonthYearLabel(goal.goal.goalDate)}</p>
+            <p className="mt-1 text-headline">{shortMonthYearLabel(goal.goalDate)}</p>
           </div>
         </div>
         <div className="px-2">
-          <GoalChart chart={view.chart} goalKg={goal.goal.goalKg} goalDate={goal.goal.goalDate} today={today} />
+          <GoalChart chart={view.chart} goalKg={goal.goalKg} goalDate={goal.goalDate} today={today} />
         </div>
         <div className="flex items-center gap-2 border-t border-separator py-1 pr-1 pl-4">
           <ul
