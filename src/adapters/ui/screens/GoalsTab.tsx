@@ -1,6 +1,7 @@
-import { Pencil } from 'lucide-react'
+import { Info, Pencil } from 'lucide-react'
 import type { ExerciseGoal } from '../../../application/goals'
 import type { Day } from '../../../domain/entry'
+import { ForecastInfoButton } from '../ForecastInfo'
 import { formatEstimate, formatWeight, shortMonthYearLabel } from '../format'
 import { GoalChart } from '../GoalChart'
 import { GoalProgress } from '../GoalProgress'
@@ -61,25 +62,33 @@ export function GoalsTab({ goal, today, onEdit }: { goal: ExerciseGoal | 'no-goa
         <div className="px-2">
           <GoalChart chart={view.chart} goalKg={goal.goal.goalKg} goalDate={goal.goal.goalDate} today={today} />
         </div>
-        <ul
-          aria-hidden
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-separator px-4 py-3 text-footnote text-label-secondary"
-        >
-          <li className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-3.5 rounded-full bg-tint" />
-            Your progress
-          </li>
-          <li className="flex items-center gap-1.5">
-            <svg width="14" height="2" className="text-tint">
-              <line x1="0" x2="14" y1="1" y2="1" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" />
-            </svg>
-            Plan
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-3.5 bg-tint/25" />
-            Range
-          </li>
-        </ul>
+        <div className="flex items-center gap-2 border-t border-separator py-1 pr-1 pl-4">
+          <ul
+            aria-hidden
+            className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2 py-2 text-footnote text-label-secondary"
+          >
+            <li className="flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-3.5 rounded-full bg-tint" />
+              Your progress
+            </li>
+            <li className="flex items-center gap-1.5">
+              <svg width="14" height="2" className="text-tint">
+                <line x1="0" x2="14" y1="1" y2="1" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" />
+              </svg>
+              Plan
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3.5 bg-tint/25" />
+              Range
+            </li>
+          </ul>
+          <ForecastInfoButton
+            label="How the forecast works"
+            className={`grid size-11 shrink-0 place-items-center rounded-full text-tint ${press}`}
+          >
+            <Info size={24} strokeWidth={1.75} aria-hidden />
+          </ForecastInfoButton>
+        </div>
       </div>
     </section>
   )
