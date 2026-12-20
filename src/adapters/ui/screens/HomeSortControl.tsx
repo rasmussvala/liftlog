@@ -1,7 +1,6 @@
 import { Drawer } from '@base-ui/react/drawer'
 import { ArrowDown, ArrowDownUp, ArrowUp, Check, GripVertical } from 'lucide-react'
-
-export type HomeSortOrder = 'manual' | 'workout-asc' | 'workout-desc'
+import type { HomeSortOrder } from '../homeSortPreference'
 
 const sortOptions = [
   { value: 'manual', label: 'Manual', icon: GripVertical },
