@@ -115,7 +115,7 @@ export function createDexieLogbookStore(name = 'liftlog'): LogbookStore {
     deleteGoal: (exerciseId) => db.goals.delete(exerciseId),
     replaceAll: async (exercises) => {
       await db.transaction('rw', db.exercises, db.entries, db.goals, async () => {
-        // Goals point at the old ids, which the new exercises never get.
+        // Old Goals point at the old ids, which the new exercises never get.
         await db.goals.clear()
         await db.entries.clear()
         await db.exercises.clear()
@@ -127,6 +127,9 @@ export function createDexieLogbookStore(name = 'liftlog'): LogbookStore {
           exercises.flatMap(({ entries }, index) =>
             entries.map((entry) => ({ ...entry, exerciseId: ids[index] }) as Entry),
           ),
+        )
+        await db.goals.bulkAdd(
+          exercises.flatMap(({ goal }, index) => (goal ? [{ ...goal, exerciseId: ids[index] }] : [])),
         )
       })
     },

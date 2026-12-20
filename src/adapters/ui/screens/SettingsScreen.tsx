@@ -206,6 +206,7 @@ const PROBLEMS: Record<BackupProblem, string> = {
   'bad-reps': `This Backup can't be imported: an entry's reps aren't a whole number from ${MIN_REPS} to ${MAX_REPS}.`,
   'bad-day': "This Backup can't be imported: an entry's day isn't a valid date.",
   'duplicate-day': "This Backup can't be imported: an exercise has two entries on the same day.",
+  'bad-goal': "This Backup can't be imported: an exercise's goal isn't valid.",
 }
 
 // A titled card of rows, with optional small print under it.

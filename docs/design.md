@@ -63,6 +63,8 @@ Pair them: `motion-safe:animate-screen-in motion-reduce:animate-fade-in`.
 
 A full-screen page over a screen (`CoverPage`, such as the entry page) slides up from the bottom in 400ms and back down in 260ms, on `ease-drawer`, and fades (200ms) under reduced motion. It uses transitions rather than keyframes, so closing it mid-slide reverses from where it is.
 
+A bottom sheet ("How the forecast works") rises 28px into place over 280ms on `ease-drawer` while its scrim fades in over 160ms. Under reduced motion only the scrim fades.
+
 Pressables scale to 0.97 the moment a finger touches down and ease back over 150ms: use `press` from `src/adapters/ui/press.ts`.
 
 ## Icons

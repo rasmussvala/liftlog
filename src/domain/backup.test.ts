@@ -8,15 +8,15 @@ describe('backupFileName', () => {
 })
 
 describe('serializeBackup', () => {
-  it('writes readable JSON in the version-1 shape', () => {
+  it('writes readable JSON in the version-2 shape', () => {
     const json = serializeBackup({
-      version: 1,
+      version: 2,
       exportedAt: '2026-11-07T20:15:00.000Z',
       exercises: [{ name: 'Squat', entries: [{ day: '2026-10-31', weightKg: 100, reps: 5 }] }],
     })
 
     expect(json).toBe(`{
-  "version": 1,
+  "version": 2,
   "exportedAt": "2026-11-07T20:15:00.000Z",
   "exercises": [
     {
@@ -35,9 +35,9 @@ describe('serializeBackup', () => {
   })
 })
 
-// A valid version-1 file, as exported, for each test to break one way.
+// A valid version-2 file, as exported, for each test to break one way.
 const validFile = () => ({
-  version: 1,
+  version: 2,
   exportedAt: '2026-11-03T18:30:00.000Z',
   exercises: [
     {
@@ -46,6 +46,7 @@ const validFile = () => ({
         { day: '2026-10-31', weightKg: 100, reps: 5 },
         { day: '2026-11-03', weightKg: 102.5, reps: 5 },
       ],
+      goal: { goalKg: 135, goalDate: '2027-05-01', startDay: '2026-11-01', trainingLevel: 'intermediate', useTrend: true },
     },
     { name: 'Bench press', entries: [{ day: '2026-11-01', weightKg: 80, reps: 8 }] },
     { name: 'Pull-up', entries: [] },
@@ -89,8 +90,8 @@ describe('parseBackup', () => {
   })
 
   it('says a file from a newer version is newer, whatever its shape', () => {
-    expect(parseBackup(JSON.stringify({ ...validFile(), version: 2 }))).toEqual({ problem: 'newer-version' })
-    expect(parseBackup(JSON.stringify({ version: 2, lifts: [] }))).toEqual({ problem: 'newer-version' })
+    expect(parseBackup(JSON.stringify({ ...validFile(), version: 3 }))).toEqual({ problem: 'newer-version' })
+    expect(parseBackup(JSON.stringify({ version: 3, lifts: [] }))).toEqual({ problem: 'newer-version' })
   })
 
   // The file with these exercises in place of the valid ones.
@@ -160,5 +161,75 @@ describe('parseBackup', () => {
     const read = parseBackup(withEntries({ ...entry({}), id: 7, estimated1RM: 116.7 }))
 
     expect(read.backup?.exercises[0].entries).toEqual([{ day: '2026-10-31', weightKg: 100, reps: 5 }])
+  })
+
+  it('upgrades a version-1 file, made before Goals, to version 2 with no Goals', () => {
+    const v1 = {
+      version: 1,
+      exportedAt: '2026-11-03T18:30:00.000Z',
+      exercises: [
+        { name: 'Squat', entries: [{ day: '2026-10-31', weightKg: 100, reps: 5 }] },
+        { name: 'Pull-up', entries: [] },
+      ],
+    }
+
+    const read = parseBackup(JSON.stringify(v1))
+
+    expect(read.backup).toEqual({
+      version: 2,
+      exportedAt: '2026-11-03T18:30:00.000Z',
+      exercises: [
+        { name: 'Squat', entries: [{ day: '2026-10-31', weightKg: 100, reps: 5 }] },
+        { name: 'Pull-up', entries: [] },
+      ],
+    })
+  })
+
+  // The file with one exercise holding this goal.
+  const goal = (values: object) => ({
+    goalKg: 135,
+    goalDate: '2027-05-01',
+    startDay: '2026-11-01',
+    trainingLevel: 'beginner',
+    useTrend: false,
+    ...values,
+  })
+  const withGoal = (value: unknown) => withExercises([{ name: 'Squat', entries: [entry({})], goal: value }])
+
+  it('keeps a goal on an exercise with no entries left, as the app does', () => {
+    const read = parseBackup(withExercises([{ name: 'Squat', entries: [], goal: goal({}) }]))
+
+    expect(read.backup?.exercises[0].goal).toEqual(goal({}))
+  })
+
+  it.each([
+    ['not an object', 'Squat 135'],
+    ['null', null],
+    ['with a goal weight that is text', goal({ goalKg: '135' })],
+    ['with no goal date', goal({ goalDate: undefined })],
+    ['with no start day', goal({ startDay: undefined })],
+    ['with a training level that is not text', goal({ trainingLevel: 2 })],
+    ['with a trend switch that is not true or false', goal({ useTrend: 'yes' })],
+  ])('says a goal %s is not a backup', (_, bad) => {
+    expect(parseBackup(withGoal(bad))).toEqual({ problem: 'not-a-backup' })
+  })
+
+  it.each([
+    ['not in 2.5 kg steps', goal({ goalKg: 131 })],
+    ['of 0 kg', goal({ goalKg: 0 })],
+    ['far too heavy', goal({ goalKg: 5000 })],
+    ['with a goal date that is not in the calendar', goal({ goalDate: '2027-02-30' })],
+    ['with a start day in another format', goal({ startDay: '01/11/2026' })],
+    ['with a goal date on its start day', goal({ goalDate: '2026-11-01' })],
+    ['with a goal date before its start day', goal({ goalDate: '2026-10-01' })],
+    ['with an unknown training level', goal({ trainingLevel: 'elite' })],
+  ])('rejects the whole file with bad-goal for a goal %s', (_, bad) => {
+    expect(parseBackup(withGoal(bad))).toEqual({ problem: 'bad-goal' })
+  })
+
+  it('keeps only what a goal stores, leaving out anything else in the file', () => {
+    const read = parseBackup(withGoal({ ...goal({}), exerciseId: 3, startEstimate: 116.7 }))
+
+    expect(read.backup?.exercises[0].goal).toEqual(goal({}))
   })
 })

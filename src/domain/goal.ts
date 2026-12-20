@@ -1,6 +1,7 @@
 // Goals: an Estimated 1RM to reach on one exercise by a goal date (GLOSSARY.md).
 import { isCalendarDay, type Day, type Entry } from './entry'
 import { FORECAST_MAX_MONTHS, goalForecast, trendKgPerMonth, withDefaultRate, type Forecast } from './forecast'
+import { goalChart, type GoalChart } from './goalChart'
 import { currentEstimate, estimate1RM } from './progress'
 
 export type TrainingLevel = 'beginner' | 'intermediate' | 'advanced'
@@ -40,6 +41,8 @@ export interface GoalView {
   reached: boolean
   // Goal weight minus current, never below 0.
   kgToGo: number
+  // Today is after the goal date and the goal isn't reached.
+  datePassed: boolean
   // Goal settings' sliders. The goal weight's bounds depend only on current, so they stay put as the thumb moves.
   sliders: {
     minKg: number
@@ -49,6 +52,8 @@ export interface GoalView {
     maxMonths: number
   }
   forecast: Forecast
+  // The Goals tab's chart: the Plan, the Range and progress since the start.
+  chart: GoalChart
 }
 
 export type GoalProblem =
@@ -95,8 +100,10 @@ export function goalView(goal: Goal, entries: readonly Entry[], today: Day): Goa
     share,
     reached,
     kgToGo: Math.max(0, goal.goalKg - current),
+    datePassed: today > goal.goalDate && !reached,
     sliders: { ...weightBounds, months, maxMonths },
     forecast,
+    chart: goalChart(goal, start, points, today),
   }
 }
 

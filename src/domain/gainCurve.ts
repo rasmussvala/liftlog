@@ -1,3 +1,5 @@
+// How strength gains slow over time, shared by the Forecast and the Plan. See docs/research/strength-gain-rates.md.
+
 // Gains slow over time: the research fits strength rising with log(time). Here the monthly gain halves after
 // this many months. The log shape is from the research; this constant is a prototype assumption.
 export const SLOWDOWN_MONTHS = 12
