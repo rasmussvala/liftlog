@@ -1,26 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import type { Entry } from './entry'
-import { chartModel, dayNumber, openingRange } from './progressChart'
+import { dayNumber } from './day'
+import { chartModel, openingTimeSpan } from './progressChart'
 
 const TODAY = '2026-11-07'
 let nextId = 1
 const entry = (day: string, weightKg = 100, reps = 1): Entry => ({ id: nextId++, exerciseId: 1, day, weightKg, reps })
 
-describe('openingRange', () => {
+describe('openingTimeSpan', () => {
   it('opens on M with no entries', () => {
-    expect(openingRange([], TODAY)).toBe('M')
+    expect(openingTimeSpan([], TODAY)).toBe('M')
   })
 
   it('opens on M while every entry fits in a month', () => {
-    expect(openingRange([entry('2026-10-15'), entry('2026-11-05')], TODAY)).toBe('M')
+    expect(openingTimeSpan([entry('2026-10-15'), entry('2026-11-05')], TODAY)).toBe('M')
   })
 
   it('opens on 6M for recent entries spanning a year', () => {
-    expect(openingRange([entry('2025-11-10'), entry('2026-05-01'), entry('2026-11-01')], TODAY)).toBe('6M')
+    expect(openingTimeSpan([entry('2025-11-10'), entry('2026-05-01'), entry('2026-11-01')], TODAY)).toBe('6M')
   })
 
   it('opens on All when every entry is older than 6 months', () => {
-    expect(openingRange([entry('2024-01-01'), entry('2025-12-01')], TODAY)).toBe('All')
+    expect(openingTimeSpan([entry('2024-01-01'), entry('2025-12-01')], TODAY)).toBe('All')
   })
 })
 
@@ -32,15 +33,15 @@ describe('chartModel window', () => {
     ['M', 30],
     ['6M', 182],
     ['Y', 365],
-  ] as const)('%s ends a twelfth of its %i days after today', (range, days) => {
-    const model = chartModel(history, TODAY, range, 0)
+  ] as const)('%s ends a twelfth of its %i days after today', (timeSpan, days) => {
+    const model = chartModel(history, TODAY, timeSpan, 0)
     expect(model.end - now).toBeCloseTo(days / 12)
     expect(model.end - model.start).toBeCloseTo(days)
   })
 
-  it.each(['M', '6M', 'Y'] as const)('%s offset 1 is exactly one window earlier', (range) => {
-    const current = chartModel(history, TODAY, range, 0)
-    const previous = chartModel(history, TODAY, range, 1)
+  it.each(['M', '6M', 'Y'] as const)('%s offset 1 is exactly one window earlier', (timeSpan) => {
+    const current = chartModel(history, TODAY, timeSpan, 0)
+    const previous = chartModel(history, TODAY, timeSpan, 1)
     expect(previous.end).toBeCloseTo(current.start)
     expect(previous.end - previous.start).toBeCloseTo(current.end - current.start)
   })

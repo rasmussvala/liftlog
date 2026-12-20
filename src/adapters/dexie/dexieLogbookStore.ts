@@ -4,10 +4,15 @@ import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import type { LogbookStore } from '../../application/logbookStore'
 import type { Entry } from '../../domain/entry'
 import { STARTER_EXERCISES, type Exercise } from '../../domain/exercise'
+import type { Goal } from '../../domain/goal'
+
+// A Goal as stored: keyed by its exercise, so there's at most one per exercise.
+type StoredGoal = Goal & { exerciseId: number }
 
 type LogbookDb = Dexie & {
   exercises: EntityTable<Exercise, 'id'>
   entries: EntityTable<Entry, 'id'>
+  goals: EntityTable<StoredGoal, 'exerciseId'>
 }
 
 // Positions 0–5. The version 2 upgrade's seed stores them too: version 3's upgrade, which numbers
@@ -48,6 +53,8 @@ function openDb(name: string): LogbookDb {
           exercise.position = position++
         })
     })
+  // Version 4: Goals, keyed by exercise id. Existing databases upgrade with none.
+  db.version(4).stores({ goals: 'exerciseId' })
 
   // A brand-new database: seed once. Never on later launches, so deleted exercises stay deleted.
   db.on('populate', seedStarterExercises)
@@ -71,8 +78,9 @@ export function createDexieLogbookStore(name = 'liftlog'): LogbookStore {
       await db.exercises.update(id, { name })
     },
     deleteExercise: async (id) => {
-      await db.transaction('rw', db.exercises, db.entries, async () => {
+      await db.transaction('rw', db.exercises, db.entries, db.goals, async () => {
         if (!(await db.exercises.get(id))) return
+        await db.goals.delete(id)
         await db.entries
           .where('[exerciseId+day]')
           .between([id, Dexie.minKey], [id, Dexie.maxKey])
@@ -95,8 +103,20 @@ export function createDexieLogbookStore(name = 'liftlog'): LogbookStore {
       await db.entries.update(id, { weightKg, reps })
     },
     deleteEntry: (id) => db.entries.delete(id),
+    getGoal: async (exerciseId) => {
+      const stored = await db.goals.get(exerciseId)
+      if (!stored) return undefined
+      const { goalKg, goalDate, startDay, trainingLevel, useTrend } = stored
+      return { goalKg, goalDate, startDay, trainingLevel, useTrend }
+    },
+    saveGoal: async (exerciseId, goal) => {
+      await db.goals.put({ ...goal, exerciseId })
+    },
+    deleteGoal: (exerciseId) => db.goals.delete(exerciseId),
     replaceAll: async (exercises) => {
-      await db.transaction('rw', db.exercises, db.entries, async () => {
+      await db.transaction('rw', db.exercises, db.entries, db.goals, async () => {
+        // Old Goals point at the old ids, which the new exercises never get.
+        await db.goals.clear()
         await db.entries.clear()
         await db.exercises.clear()
         const ids = await db.exercises.bulkAdd(
@@ -107,6 +127,9 @@ export function createDexieLogbookStore(name = 'liftlog'): LogbookStore {
           exercises.flatMap(({ entries }, index) =>
             entries.map((entry) => ({ ...entry, exerciseId: ids[index] }) as Entry),
           ),
+        )
+        await db.goals.bulkAdd(
+          exercises.flatMap(({ goal }, index) => (goal ? [{ ...goal, exerciseId: ids[index] }] : [])),
         )
       })
     },

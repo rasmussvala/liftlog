@@ -15,13 +15,14 @@ The tokens live in [`src/index.css`](../src/index.css). Tailwind's default colou
 | `label-secondary` | `#5f6573` | `#9aa0ad` | Descriptions, dates, units |
 | `shadow` | `#15161c` | `#000000` | Shadows on raised content |
 | `separator` | `#e2e5ef` | `#2d3240` | Dividers and borders |
-| `tint` | `#4f5fd6` | `#91a4ff` | Buttons, links, selected state, chart line |
+| `tint` | `#4f5fd6` | `#91a4ff` | Buttons, links, selected state, chart data |
 | `on-tint` | `#ffffff` | `#15161c` | Text on a `tint` background |
 | `destructive` | `#d93a49` | `#ff7a85` | Delete and other destructive actions |
+| `knob` | `#ffffff` | `#ffffff` | A switch's knob, white in both schemes as on iOS |
 
 Use them with any Tailwind colour utility: `bg-surface`, `text-label-secondary`, `border-separator`, `bg-tint/15`.
 
-- **One accent.** `tint` means "you can tap this". Don't use it for decoration.
+- **One accent.** `tint` means "you can tap this". Don't use it for decoration. The one exception is chart data: a chart's lines, dots and shaded Range, the keys in its legend, and the goal progress meter's fill, which shows the same progress as the Goals chart.
 - **Destructive is only for destroying data.** Not for warnings or emphasis.
 
 ## Text
@@ -36,6 +37,7 @@ iOS text styles. Each one sets size, line height, weight and letter spacing toge
 | `text-body` | 17px | Regular | Default text, input values |
 | `text-subhead` | 15px | Regular | Descriptions under a title |
 | `text-footnote` | 13px | Regular | Dates, units, small print |
+| `text-caption` | 11px | Regular | Tab bar labels |
 
 Sizes are in `rem`, so the user's text size setting still scales them. The font is the system font (San Francisco on iPhone).
 
@@ -62,6 +64,8 @@ Pair them: `motion-safe:animate-screen-in motion-reduce:animate-fade-in`.
 
 A full-screen page over a screen (`CoverPage`, such as the entry page) slides up from the bottom in 400ms and back down in 260ms, on `ease-drawer`, and fades (200ms) under reduced motion. It uses transitions rather than keyframes, so closing it mid-slide reverses from where it is.
 
+A bottom sheet ("How the forecast works") rises 28px into place over 280ms on `ease-drawer` while its scrim fades in over 160ms. Under reduced motion only the scrim fades.
+
 Pressables scale to 0.97 the moment a finger touches down and ease back over 150ms: use `press` from `src/adapters/ui/press.ts`.
 
 ## Icons
@@ -70,6 +74,7 @@ Icons come only from [Lucide](https://lucide.dev) (`lucide-react`). SF Symbols a
 
 - Size icons 24–28px, inside a tap target of at least 44px (`size-11`).
 - Stroke width 1.75 for outline icons such as the Settings gear (26px), 2.25 for the + on a filled button (28px).
+- Icons are outlines, with one exception: the Forecast marker on goal settings' sliders is `Triangle`, filled and rotated to point down (24px, in tint). An outline triangle is too faint to find on the track.
 - Icons inherit `currentColor`, so colour them with a text token (`text-tint`, `text-on-tint`).
 - Mark them `aria-hidden` and put an `aria-label` on the button.
 

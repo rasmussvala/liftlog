@@ -1,21 +1,21 @@
-// The exercise screen's progress chart, after Apple Health's Cardio Fitness chart: a Range control,
+// The exercise screen's progress chart, after Apple Health's Cardio Fitness chart: a Time span control,
 // a fixed header, and Entries as hollow dots on a line, with gridlines.
 // Tap picks the nearest Entry; hold then slide scrubs; swipe sideways to go back or forward one period;
-// up/down scrolls the page. Panning, zooming between Ranges and rescaling the y-axis all run on springs,
+// up/down scrolls the page. Panning, zooming between Time spans and rescaling the y-axis all run on springs,
 // so any of them can be grabbed mid-flight. Tapping anywhere outside the chart clears the picked Entry.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { Day, Entry } from '../../domain/entry'
-import { chartModel, chartPoints, openingRange, rangeLength, RANGES, windowAt, type ChartModel, type ChartPoint, type ChartScale, type Range } from '../../domain/progressChart'
+import { chartModel, chartPoints, openingTimeSpan, timeSpanLength, TIME_SPANS, windowAt, type ChartModel, type ChartPoint, type ChartScale, type TimeSpan } from '../../domain/progressChart'
 import { plotX, PLOT_W, W } from './chartAxis'
 import { ChartPlot } from './ChartPlot'
 import { useChartGesture, useSpring } from './chartMotion'
 import { dayLabel, formatChange, formatEstimate, formatWeight } from './format'
 import { Kg } from './Kg'
 import { project, rubberband } from './physics'
-import { rememberedRange, rememberRange } from './rangePreference'
+import { rememberedTimeSpan, rememberTimeSpan } from './timeSpanPreference'
 import { SegmentedControl } from './SegmentedControl'
 
-const SEGMENTS = RANGES.map((range) => ({ id: range, label: range }))
+const SEGMENTS = TIME_SPANS.map((timeSpan) => ({ id: timeSpan, label: timeSpan }))
 // Gridlines for a chart with no Entries at all. They're drawn without values. Three gaps, so the
 // empty-chart message sits between two lines rather than on one.
 const EMPTY_SCALE: ChartScale = { lo: 0, hi: 30, ticks: [0, 10, 20, 30] }
@@ -26,18 +26,18 @@ const SCALE_RESPONSE = 0.35
 
 // Shown for any number of Entries. Entries may come in any order.
 export function ProgressChart({ entries, today }: { entries: readonly Entry[]; today: Day }) {
-  const [range, setRange] = useState<Range>(() => rememberedRange() ?? openingRange(entries, today))
+  const [timeSpan, setTimeSpan] = useState<TimeSpan>(() => rememberedTimeSpan() ?? openingTimeSpan(entries, today))
   // The period the chart is on, or sliding to (0 = the current one). Changes on release, not mid-drag,
   // so the header and y-axis hold still while the finger is down.
   const [chosenOffset, setOffset] = useState(0)
   const [pickedDay, setPickedDay] = useState<Day>()
   const svg = useRef<SVGSVGElement>(null)
 
-  const length = rangeLength(range, entries, today)
+  const length = timeSpanLength(timeSpan, entries, today)
   // A deleted Entry can leave the chosen period beyond the history.
-  const { maxOffset } = chartModel(entries, today, range, 0)
+  const { maxOffset } = chartModel(entries, today, timeSpan, 0)
   const offset = Math.min(chosenOffset, maxOffset)
-  const model = chartModel(entries, today, range, offset)
+  const model = chartModel(entries, today, timeSpan, offset)
   const points = chartPoints(entries)
   const picked = points.find((p) => p.day === pickedDay)
 
@@ -91,9 +91,9 @@ export function ProgressChart({ entries, today }: { entries: readonly Entry[]; t
     onPick: (clientX) => setPickedDay(nearest(points, clientX, svg.current!, { start, end })?.day),
   })
 
-  const pickRange = (next: Range) => {
-    rememberRange(next)
-    setRange(next)
+  const pickTimeSpan = (next: TimeSpan) => {
+    rememberTimeSpan(next)
+    setTimeSpan(next)
     setOffset(0)
     setPickedDay(undefined)
     shift.to(0)
@@ -101,7 +101,7 @@ export function ProgressChart({ entries, today }: { entries: readonly Entry[]; t
 
   return (
     <div className="mt-2 px-5">
-      <SegmentedControl segments={SEGMENTS} selected={range} onSelect={pickRange} label="Range" />
+      <SegmentedControl segments={SEGMENTS} selected={timeSpan} onSelect={pickTimeSpan} label="Time span" />
       <ChartHeader model={model} picked={picked} today={today} />
       <ChartPlot
         svgRef={svg}
