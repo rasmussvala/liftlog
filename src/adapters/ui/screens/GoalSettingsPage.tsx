@@ -38,9 +38,10 @@ export function GoalSettingsPage({ store, exerciseId, entries, goal, today, onCl
   const [weightBounds] = useState(() => ({ minKg: sliders.minKg, maxKg: sliders.maxKg }))
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
-  const forecastKg = forecast.reachedKg !== goalKg ? forecast.reachedKg : undefined
-  // Markers only where the Forecast differs. The date slider always reaches the forecast month.
-  const forecastMonths = forecast.monthsToGoal !== sliders.months ? forecast.monthsToGoal : undefined
+  // Markers only while the goal differs from the Forecast: one tap on either makes it match, and both go. The date
+  // slider always reaches the forecast month.
+  const forecastKg = forecast.differs && forecast.reachedKg !== goalKg ? forecast.reachedKg : undefined
+  const forecastMonths = forecast.differs && forecast.monthsToGoal !== sliders.months ? forecast.monthsToGoal : undefined
 
   // On failure the page stays open, so nothing picked is lost.
   const run = async (action: () => Promise<unknown>, failure: string) => {

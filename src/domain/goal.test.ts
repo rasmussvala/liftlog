@@ -109,8 +109,8 @@ describe('goalView sliders', () => {
 
   it('reaches the date slider past the forecast month, in whole years up to 10', () => {
     const entries = [entry('2026-12-10', 100)]
-    // 0.75 kg a month to gain 20 kg: about 99 months, so 9 years.
-    expect(goalView(goal({ goalKg: 120 }), entries, today)?.sliders.maxMonths).toBe(108)
+    // 0.75 kg a month until the forecast rounds to 120 kg (118.75 kg or more): about 85 months, so 8 years.
+    expect(goalView(goal({ goalKg: 120 }), entries, today)?.sliders.maxMonths).toBe(96)
     // Unreachable in 10 years at the advanced pace: the slider stops at 10 years.
     expect(goalView(goal({ goalKg: 200, trainingLevel: 'advanced' }), entries, today)?.sliders.maxMonths).toBe(120)
   })
@@ -253,7 +253,7 @@ describe('goalView forecast', () => {
   })
 
   it('forecasts the month the goal weight would be reached', () => {
-    // 3 kg a month to gain 20 kg: 12 × (e^(20/36) − 1) ≈ 8.9 months, so the 9th month.
+    // 3 kg a month until the forecast rounds to 120 kg: 18.75 kg takes 12 × (e^(18.75/36) − 1) ≈ 8.2 months, so the 9th.
     const view = goalView(goal({ trainingLevel: 'beginner', goalKg: 120 }), [entry('2026-12-10', 100)], today)
     expect(view?.forecast.monthsToGoal).toBe(9)
   })

@@ -27,11 +27,11 @@ export interface Forecast {
   kgPerMonth: number
   // The Estimated 1RM reached by the goal date, in goal weight steps and within the goal weight slider.
   reachedKg: number | undefined
-  // Whole months from today until the goal weight is reached, at least 1. Undefined when it isn't within 10 years,
-  // or when current is already at the goal weight: then any goal date will do.
+  // Whole months from today until the forecast weight, rounded as reachedKg is, reaches the goal weight; at least 1.
+  // Undefined when it isn't within 10 years, or when current is already at the goal weight: then any goal date will do.
   monthsToGoal: number | undefined
-  // The goal weight or the goal date isn't where the Forecast puts it. A month that's out of reach, or not needed
-  // because the goal weight is reached, doesn't count.
+  // Neither the goal weight nor the goal date is where the Forecast puts it, so both markers show. A month that's
+  // out of reach, or not needed because the goal weight is reached, doesn't count.
   differs: boolean
   // The Training level and switch are as withDefaultRate sets them, so there's nothing to reset.
   isDefaultRate: boolean
@@ -55,10 +55,14 @@ export function goalForecast(goal: Goal, entries: readonly Entry[], today: Day, 
   const kgPerMonth = usingTrend ? trend : current * LEVEL_PACE[goal.trainingLevel]
   const reached = Math.round((current + gainAfter(months, kgPerMonth)) / stepKg) * stepKg
   const reachedKg = kgPerMonth > 0 ? Math.min(maxKg, Math.max(minKg, reached)) : undefined
-  const toGoal = Math.max(1, Math.ceil(monthsToGain(goal.goalKg - current, kgPerMonth)))
+  // The first whole month whose forecast weight rounds, as reachedKg does, to the goal weight or more. Rounding both
+  // markers the same way means tapping the weight marker never moves the date marker.
+  const toGoal = Math.max(1, Math.ceil(monthsToGain(goal.goalKg - stepKg / 2 - current, kgPerMonth) - 1e-9))
   const monthsToGoal = current < goal.goalKg && toGoal <= FORECAST_MAX_MONTHS ? toGoal : undefined
-  const differs =
-    (reachedKg !== undefined && reachedKg !== goal.goalKg) || (monthsToGoal !== undefined && monthsToGoal !== months)
+  // The goal matches the Forecast when either marker would land on its slider's thumb. Weights come in steps, so the
+  // forecast month's weight is seldom exactly the goal weight: one tap on either marker is enough.
+  const matches = reachedKg === goal.goalKg || (monthsToGoal !== undefined && monthsToGoal === months)
+  const differs = !matches && (reachedKg !== undefined || monthsToGoal !== undefined)
   return { trend, usingTrend, kgPerMonth, reachedKg, monthsToGoal, differs, isDefaultRate: isDefault(goal, trend) }
 }
 
