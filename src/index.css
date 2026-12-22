@@ -243,6 +243,8 @@ textarea {
   place-items: center;
   color: var(--color-tint);
   filter: drop-shadow(0 1px 3px var(--color-shadow));
+  /* Its own layer, so moving it never repaints the page: iOS Safari left slices of it behind on a fast drag. */
+  will-change: transform;
 }
 
 /* A marker that has gone, fading out (off the slider's end, or where it is), and not tappable. */
